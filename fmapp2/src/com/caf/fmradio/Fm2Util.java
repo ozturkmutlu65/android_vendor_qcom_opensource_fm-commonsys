@@ -3,6 +3,11 @@ package com.caf.fmradio;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.util.Log;
 
 import java.util.Locale;
@@ -69,6 +74,32 @@ final class Fm2Util {
         i.setAction(FMRadioService.ACTION_TOGGLE_POWER);
         return PendingIntent.getService(ctx, 2, i,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** PendingIntent that asks FMRadioService to seek to the previous / next station. */
+    static PendingIntent seekIntent(Context ctx, boolean up) {
+        Intent i = new Intent(ctx, FMRadioService.class);
+        i.setAction(up ? FMRadioService.ACTION_NOTIF_SEEK_UP
+                : FMRadioService.ACTION_NOTIF_SEEK_DOWN);
+        return PendingIntent.getService(ctx, up ? 4 : 3, i,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** Rounded-square avatar with the station initials, used as notification artwork. */
+    static Bitmap avatarBitmap(Context ctx, String name, int freqKHz) {
+        final int size = 256;
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(ctx.getColor(R.color.fm2_tertiary_container));
+        c.drawRoundRect(new RectF(0, 0, size, size), size * 0.28f, size * 0.28f, p);
+        p.setColor(ctx.getColor(R.color.fm2_on_tertiary_container));
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTextSize(size * 0.42f);
+        float y = size / 2f - (p.descent() + p.ascent()) / 2f;
+        c.drawText(initials(name, freqKHz), size / 2f, y, p);
+        return bmp;
     }
 
     /** 98100 -> "98.1", 98050 -> "98.05". */

@@ -192,6 +192,9 @@ public class FMRadioService extends Service
    public static final int STOP_RECORD = 1;
    /** Sent by the home screen widget and the quick settings tile to switch the radio on/off. */
    public static final String ACTION_TOGGLE_POWER = "com.caf.fmradio.action.TOGGLE_POWER";
+   /** Notification buttons: seek to the previous / next station. */
+   public static final String ACTION_NOTIF_SEEK_UP = "com.caf.fmradio.action.NOTIF_SEEK_UP";
+   public static final String ACTION_NOTIF_SEEK_DOWN = "com.caf.fmradio.action.NOTIF_SEEK_DOWN";
    // A2dp Device Status will be queried through this class
    A2dpDeviceStatus mA2dpDeviceState = null;
    private boolean mA2dpDeviceSupportInHal = false;
@@ -1124,6 +1127,20 @@ public class FMRadioService extends Service
 
       if (intent != null && ACTION_TOGGLE_POWER.equals(intent.getAction())) {
          togglePowerFromSurface();
+      } else if (intent != null && (ACTION_NOTIF_SEEK_UP.equals(intent.getAction())
+            || ACTION_NOTIF_SEEK_DOWN.equals(intent.getAction()))) {
+         final boolean up = ACTION_NOTIF_SEEK_UP.equals(intent.getAction());
+         new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+            public void run() {
+               try {
+                  if (isFmOn()) {
+                     seek(up);
+                  }
+               } catch (RuntimeException e) {
+                  Log.e(LOGTAG, "notification seek failed", e);
+               }
+            }
+         });
       }
 
       return START_STICKY;
@@ -2008,14 +2025,7 @@ public class FMRadioService extends Service
 
           notificationManager.createNotificationChannel(notificationChannel);
 
-          notification = new Notification.Builder(context, FMRADIO_NOTIFICATION_CHANNEL)
-            .setSmallIcon(R.drawable.stat_notify_fm)
-            .setContentTitle(isFmOn() ? getString(R.string.app_name) : "")
-            .setContentText(isFmOn() ? getTunedFrequencyString() : "")
-            .setContentIntent(PendingIntent.getActivity(this,
-                0, new Intent("com.caf.fmradio.FMRADIO_ACTIVITY"), PendingIntent.FLAG_IMMUTABLE))
-            .setOngoing(true)
-            .build();
+          notification = buildNotification(true);
 
           startForeground(FMRADIOSERVICE_STATUS, notification,
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
@@ -2023,6 +2033,104 @@ public class FMRadioService extends Service
           Fm2Util.publish(context, true, FmSharedPreferences.getTunedFrequency(),
                   getProgramServiceSafe());
       }
+   }
+
+   /** Media style notification: station name, frequency, radio text and seek / off buttons. */
+   private Notification buildNotification(boolean on) {
+      Context context = getApplicationContext();
+      final int freq = FmSharedPreferences.getTunedFrequency();
+      final String ps = getProgramServiceSafe().trim();
+      String rt = "";
+      try {
+         String r = getRadioText();
+         rt = r == null ? "" : r.trim();
+      } catch (RuntimeException e) {
+         Log.w(LOGTAG, "getRadioText failed", e);
+      }
+      final String freqText = Fm2Util.formatFreq(freq) + " " + getString(R.string.fm2_mhz);
+      final String title = ps.isEmpty() ? getString(R.string.app_name) : ps;
+      final String text = rt.isEmpty() ? freqText : freqText + " \u00b7 " + rt;
+      final android.graphics.Bitmap art = Fm2Util.avatarBitmap(context, ps, freq);
+
+      try {
+         mSession.setMetadata(new android.media.MediaMetadata.Builder()
+               .putString(android.media.MediaMetadata.METADATA_KEY_TITLE, title)
+               .putString(android.media.MediaMetadata.METADATA_KEY_ARTIST, freqText)
+               .putString(android.media.MediaMetadata.METADATA_KEY_ALBUM, rt)
+               .putBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART, art)
+               .build());
+         mSession.setPlaybackState(new android.media.session.PlaybackState.Builder()
+               .setActions(android.media.session.PlaybackState.ACTION_PLAY
+                     | android.media.session.PlaybackState.ACTION_PAUSE
+                     | android.media.session.PlaybackState.ACTION_STOP
+                     | android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT
+                     | android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS)
+               .setState(on ? android.media.session.PlaybackState.STATE_PLAYING
+                     : android.media.session.PlaybackState.STATE_PAUSED,
+                     android.media.session.PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+               .build());
+      } catch (RuntimeException e) {
+         Log.w(LOGTAG, "updating media session failed", e);
+      }
+
+      Notification.MediaStyle style = new Notification.MediaStyle()
+            .setMediaSession(mSession.getSessionToken())
+            .setShowActionsInCompactView(0, 1, 2);
+
+      return new Notification.Builder(context, FMRADIO_NOTIFICATION_CHANNEL)
+            .setSmallIcon(R.drawable.stat_notify_fm)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setLargeIcon(art)
+            .setColor(context.getColor(R.color.fm2_blob))
+            .setColorized(true)
+            .setCategory(Notification.CATEGORY_TRANSPORT)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setOngoing(true)
+            .setContentIntent(PendingIntent.getActivity(this,
+                0, new Intent("com.caf.fmradio.FMRADIO_ACTIVITY"), PendingIntent.FLAG_IMMUTABLE))
+            .addAction(new Notification.Action.Builder(
+                  android.graphics.drawable.Icon.createWithResource(context, R.drawable.fm2_ic_prev),
+                  getString(R.string.fm2_notif_prev), Fm2Util.seekIntent(context, false)).build())
+            .addAction(new Notification.Action.Builder(
+                  android.graphics.drawable.Icon.createWithResource(context, R.drawable.fm2_ic_pause),
+                  getString(R.string.fm2_notif_off), Fm2Util.togglePowerIntent(context)).build())
+            .addAction(new Notification.Action.Builder(
+                  android.graphics.drawable.Icon.createWithResource(context, R.drawable.fm2_ic_next),
+                  getString(R.string.fm2_notif_next), Fm2Util.seekIntent(context, true)).build())
+            .setStyle(style)
+            .build();
+   }
+
+   /** Re-posts the notification (name / radio text / frequency changed) while FM is on. */
+   private void refreshNotification() {
+      synchronized (mNotificationLock) {
+         if (!mFMOn) {
+            return;
+         }
+         try {
+            NotificationManager nm = (NotificationManager)
+                  getApplicationContext().getSystemService(Context.NOTIFICATION_SERVICE);
+            nm.notify(FMRADIOSERVICE_STATUS, buildNotification(true));
+         } catch (RuntimeException e) {
+            Log.w(LOGTAG, "refreshNotification failed", e);
+         }
+      }
+   }
+
+   private final Handler mNotifHandler = new Handler(android.os.Looper.getMainLooper());
+
+   private final Runnable mRefreshNotificationRunnable = new Runnable() {
+      public void run() {
+         refreshNotification();
+      }
+   };
+
+   private void scheduleNotificationRefresh() {
+      mNotifHandler.removeCallbacks(mRefreshNotificationRunnable);
+      mNotifHandler.postDelayed(mRefreshNotificationRunnable, 150);
    }
 
    private String getProgramServiceSafe() {
@@ -3536,6 +3644,7 @@ public class FMRadioService extends Service
       public void FmRxEvRadioTuneStatus(int frequency)
       {
          Log.d(LOGTAG, "FmRxEvRadioTuneStatus: Tuned Frequency: " +frequency);
+         scheduleNotificationRefresh();
          try
          {
             FmSharedPreferences.setTunedFrequency(frequency);
@@ -3807,6 +3916,7 @@ public class FMRadioService extends Service
                   mCallbacks.onProgramServiceChanged();
                }
                Fm2Util.publishPs(getApplicationContext(), mFMRxRDSData.getPrgmServices());
+               scheduleNotificationRefresh();
             }
          } catch (RemoteException e)
          {
@@ -3816,6 +3926,7 @@ public class FMRadioService extends Service
 
       public void FmRxEvRdsRtInfo() {
          Log.d(LOGTAG, "FmRxEvRdsRtInfo");
+         scheduleNotificationRefresh();
          try
          {
             //Log.d(LOGTAG, "Call mCallbacks.onRadioTextChanged");

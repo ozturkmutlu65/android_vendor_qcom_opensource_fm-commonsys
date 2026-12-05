@@ -81,4 +81,7 @@
     <string name="fm2_stations_title">Stations</string>
     <string name="fm2_stations_empty">No scanned stations yet. Use “Scan for stations” on the main screen.</string>
     <string name="fm2_station_n">Station %1$d</string>
+    <string name="fm2_notif_prev">Previous station</string>
+    <string name="fm2_notif_next">Next station</string>
+    <string name="fm2_notif_off">Turn off</string>
 </resources>
