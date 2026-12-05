@@ -76,4 +76,7 @@
     <string name="fm2_notif_prev">Önceki istasyon</string>
     <string name="fm2_notif_next">Sonraki istasyon</string>
     <string name="fm2_notif_off">Kapat</string>
+    <string name="fm2_set_section_look">Görünüm</string>
+    <string name="fm2_set_logos_title">Radyo logoları</string>
+    <string name="fm2_set_logos_summary">Logoları istasyon adına göre internetten bul</string>
 </resources>
