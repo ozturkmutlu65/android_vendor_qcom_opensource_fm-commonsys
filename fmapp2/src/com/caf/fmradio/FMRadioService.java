@@ -2068,6 +2068,9 @@ public class FMRadioService extends Service
             } catch (RuntimeException e) {
                Log.e(LOGTAG, "toggle power failed", e);
             }
+            /* Make the widget / tile show the real state even if switching failed. */
+            Fm2Util.publish(getApplicationContext(), isFmOn(),
+                    FmSharedPreferences.getTunedFrequency(), getProgramServiceSafe());
          }
       });
    }
