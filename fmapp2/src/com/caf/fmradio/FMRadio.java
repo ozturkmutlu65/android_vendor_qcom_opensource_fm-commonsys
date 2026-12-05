@@ -457,7 +457,8 @@ public class FMRadio extends Activity {
       }
       mBusy = true;
       refreshAll();
-      mWorker.execute(new Runnable() {
+      /* FmReceiver creates a PhoneStateListener, so fmOn() needs a thread with a Looper. */
+      mHandler.post(new Runnable() {
          public void run() {
             boolean ok = false;
             try {
@@ -465,20 +466,15 @@ public class FMRadio extends Activity {
                if (ok) {
                   svc.tune(FmSharedPreferences.getTunedFrequency());
                }
-            } catch (RemoteException e) {
+            } catch (RemoteException | RuntimeException e) {
                Log.e(LOGTAG, "enableRadio failed", e);
             }
-            final boolean result = ok;
-            mHandler.post(new Runnable() {
-               public void run() {
-                  mBusy = false;
-                  if (!result) {
-                     Toast.makeText(FMRadio.this, R.string.fm2_enable_failed,
-                           Toast.LENGTH_LONG).show();
-                  }
-                  refreshAll();
-               }
-            });
+            mBusy = false;
+            if (!ok) {
+               Toast.makeText(FMRadio.this, R.string.fm2_enable_failed,
+                     Toast.LENGTH_LONG).show();
+            }
+            refreshAll();
          }
       });
    }

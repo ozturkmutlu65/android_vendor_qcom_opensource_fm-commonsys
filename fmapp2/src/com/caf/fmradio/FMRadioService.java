@@ -2053,7 +2053,7 @@ public class FMRadioService extends Service
 
    /** Switches the radio on or off on behalf of the widget / quick settings tile. */
    private void togglePowerFromSurface() {
-      new Thread(new Runnable() {
+      new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
          public void run() {
             try {
                if (isFmOn()) {
@@ -2069,7 +2069,7 @@ public class FMRadioService extends Service
                Log.e(LOGTAG, "toggle power failed", e);
             }
          }
-      }, "FM2-toggle").start();
+      });
    }
 
    private void gotoIdleState() {
