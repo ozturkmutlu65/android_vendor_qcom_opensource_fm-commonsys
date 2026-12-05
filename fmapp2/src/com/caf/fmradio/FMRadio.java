@@ -552,6 +552,23 @@ public class FMRadio extends Activity {
       });
    }
 
+   /** Moves the tuner one 100 kHz step, wrapping around at the ends of the band. */
+   private void stepFrequency(boolean up) {
+      if (!isFmOn() || mScanning || mSeeking) {
+         return;
+      }
+      final int min = FmSharedPreferences.getLowerLimit();
+      final int max = FmSharedPreferences.getUpperLimit();
+      final int step = Math.max(100, FmSharedPreferences.getFrequencyStepSize());
+      int f = FmSharedPreferences.getTunedFrequency() + (up ? step : -step);
+      if (f > max) {
+         f = min;
+      } else if (f < min) {
+         f = max;
+      }
+      tuneTo(f);
+   }
+
    private void seek(final boolean up) {
       final IFMRadioService svc = mService;
       if (svc == null || !isFmOn() || mSeeking || mScanning) {
@@ -934,24 +951,26 @@ public class FMRadio extends Activity {
             }
          }
       });
+      /* Round buttons: fine tune by 100 kHz. */
       findViewById(R.id.fm2_btn_seek_down).setOnClickListener(new View.OnClickListener() {
          public void onClick(View v) {
-            seek(false);
+            stepFrequency(false);
          }
       });
       findViewById(R.id.fm2_btn_seek_up).setOnClickListener(new View.OnClickListener() {
          public void onClick(View v) {
-            seek(true);
+            stepFrequency(true);
          }
       });
+      /* Outer buttons: jump to the previous / next station that has a signal. */
       findViewById(R.id.fm2_btn_prev_fav).setOnClickListener(new View.OnClickListener() {
          public void onClick(View v) {
-            stepFavourite(false);
+            seek(false);
          }
       });
       findViewById(R.id.fm2_btn_next_fav).setOnClickListener(new View.OnClickListener() {
          public void onClick(View v) {
-            stepFavourite(true);
+            seek(true);
          }
       });
       mSaveButton.setOnClickListener(new View.OnClickListener() {
