@@ -126,11 +126,13 @@ final class LogoStore {
     static void request(Context ctx, String name, final Runnable onReady) {
         final Context app = ctx.getApplicationContext();
         if (!isEnabled(app) || name == null) {
+            Log.i(TAG, "request skipped: enabled=" + isEnabled(app) + " name=" + name);
             return;
         }
         final String trimmed = name.trim();
         final String key = keyOf(trimmed);
         if (key.length() < 3 || trimmed.length() > 24) {
+            Log.i(TAG, "request skipped: name too short/long '" + trimmed + "'");
             return;
         }
         if (fileFor(app, key).exists()) {
@@ -139,11 +141,14 @@ final class LogoStore {
         final long now = System.currentTimeMillis();
         long miss = prefs(app).getLong(MISS_PREFIX + key, 0);
         if (miss != 0 && now - miss < MISS_TTL_MS) {
+            Log.i(TAG, "request skipped: recent miss for '" + trimmed + "'");
             return;
         }
         if (now < sNetworkDownUntil) {
+            Log.i(TAG, "request skipped: network backoff for '" + trimmed + "'");
             return;
         }
+        Log.i(TAG, "looking up logo for '" + trimmed + "'");
         synchronized (IN_FLIGHT) {
             if (!IN_FLIGHT.add(key)) {
                 return;
@@ -187,6 +192,38 @@ final class LogoStore {
 
     private static boolean lookup(Context ctx, String name, String key) throws Exception {
         String country = Locale.getDefault().getCountry();
+        String best = findFavicon(name, key, country);
+        if (best == null && !country.isEmpty()) {
+            best = findFavicon(name, key, "");   // not found locally, try worldwide
+        }
+        if (best == null) {
+            Log.i(TAG, "no matching station with a logo for '" + name + "'");
+            return false;
+        }
+        Log.i(TAG, "best favicon for '" + name + "': " + best);
+
+        Bitmap bmp = downloadBitmap(best);
+        if (bmp == null) {
+            Log.i(TAG, "favicon could not be decoded: " + best);
+            return false;
+        }
+        Bitmap square = Bitmap.createScaledBitmap(bmp, LOGO_SIZE, LOGO_SIZE, true);
+        if (square != bmp) {
+            bmp.recycle();
+        }
+        File out = fileFor(ctx, key);
+        FileOutputStream fos = new FileOutputStream(out);
+        try {
+            square.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        } finally {
+            fos.close();
+        }
+        MEMORY.put(key, square);
+        FRAMED.remove(key);
+        return true;
+    }
+
+    private static String findFavicon(String name, String key, String country) throws Exception {
         String query = "/json/stations/search?name=" + URLEncoder.encode(name, "UTF-8")
                 + (country.isEmpty() ? "" : "&countrycode=" + country)
                 + "&hidebroken=true&order=votes&reverse=true&limit=15";
@@ -199,6 +236,7 @@ final class LogoStore {
                 break;
             } catch (IOException e) {
                 last = e;
+                Log.w(TAG, "server " + server + " failed: " + e);
             }
         }
         if (json == null) {
@@ -206,6 +244,7 @@ final class LogoStore {
         }
 
         JSONArray arr = new JSONArray(json);
+        Log.i(TAG, "search '" + name + "' country='" + country + "' -> " + arr.length() + " results");
         String best = null;
         int bestScore = 0;
         for (int i = 0; i < arr.length(); i++) {
@@ -231,28 +270,7 @@ final class LogoStore {
                 }
             }
         }
-        if (best == null) {
-            return false;
-        }
-
-        Bitmap bmp = downloadBitmap(best);
-        if (bmp == null) {
-            return false;
-        }
-        Bitmap square = Bitmap.createScaledBitmap(bmp, LOGO_SIZE, LOGO_SIZE, true);
-        if (square != bmp) {
-            bmp.recycle();
-        }
-        File out = fileFor(ctx, key);
-        FileOutputStream fos = new FileOutputStream(out);
-        try {
-            square.compress(Bitmap.CompressFormat.PNG, 100, fos);
-        } finally {
-            fos.close();
-        }
-        MEMORY.put(key, square);
-        FRAMED.remove(key);
-        return true;
+        return best;
     }
 
     private static HttpURLConnection open(String url) throws IOException {
