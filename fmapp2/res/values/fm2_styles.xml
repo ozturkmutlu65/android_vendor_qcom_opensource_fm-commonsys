@@ -47,4 +47,33 @@
         <item name="android:textSize">14sp</item>
         <item name="android:singleLine">true</item>
     </style>
+
+    <!-- Settings screen: same palette as FM2Theme, but keeps an action bar for title and back. -->
+    <style name="FM2SettingsTheme" parent="@android:style/Theme.Material">
+        <item name="android:windowBackground">@color/fm2_background</item>
+        <item name="android:statusBarColor">@color/fm2_background</item>
+        <item name="android:navigationBarColor">@color/fm2_background</item>
+        <item name="android:colorPrimary">@color/fm2_background</item>
+        <item name="android:colorPrimaryDark">@color/fm2_background</item>
+        <item name="android:colorAccent">@color/fm2_primary</item>
+        <item name="android:colorBackground">@color/fm2_background</item>
+        <item name="android:colorControlNormal">@color/fm2_on_surface_variant</item>
+        <item name="android:colorControlActivated">@color/fm2_primary</item>
+        <item name="android:textColorPrimary">@color/fm2_on_surface</item>
+        <item name="android:textColorSecondary">@color/fm2_on_surface_variant</item>
+        <item name="android:actionBarStyle">@style/FM2ActionBar</item>
+        <item name="android:alertDialogTheme">@style/FM2Dialog</item>
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+
+    <style name="FM2ActionBar" parent="@android:style/Widget.Material.ActionBar.Solid">
+        <item name="android:background">@color/fm2_background</item>
+        <item name="android:titleTextStyle">@style/FM2ActionBarTitle</item>
+        <item name="android:elevation">0dp</item>
+    </style>
+
+    <style name="FM2ActionBarTitle" parent="@android:style/TextAppearance.Material.Widget.ActionBar.Title">
+        <item name="android:textColor">@color/fm2_on_surface</item>
+        <item name="android:textSize">22sp</item>
+    </style>
 </resources>

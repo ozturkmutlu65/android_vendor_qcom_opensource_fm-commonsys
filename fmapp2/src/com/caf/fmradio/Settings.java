@@ -98,10 +98,34 @@ public class Settings extends PreferenceActivity implements
           if (intent != null) {
               mRxMode = intent.getBooleanExtra(RX_MODE, false);
           }
+          if (getActionBar() != null) {
+              getActionBar().setDisplayHomeAsUpEnabled(true);
+          }
           mPrefs = new FmSharedPreferences(this);
           if (mPrefs != null) {
               setPreferenceScreen(createPreferenceHierarchy());
           }
+        }
+
+        @Override
+        public boolean onOptionsItemSelected(android.view.MenuItem item) {
+          if (item.getItemId() == android.R.id.home) {
+              finish();
+              return true;
+          }
+          return super.onOptionsItemSelected(item);
+        }
+
+        /** Gives every preference the rounded card look of the new design. */
+        private void applyCardLayout(PreferenceScreen root) {
+          for (int i = 0; i < root.getPreferenceCount(); i++) {
+              root.getPreference(i).setLayoutResource(R.layout.fm2_pref_item);
+          }
+          final float d = getResources().getDisplayMetrics().density;
+          getListView().setPadding(0, (int) (8 * d), 0, (int) (24 * d));
+          getListView().setClipToPadding(false);
+          getListView().setDivider(null);
+          getListView().setDividerHeight(0);
         }
 
         private PreferenceScreen createPreferenceHierarchy() {
@@ -250,6 +274,7 @@ public class Settings extends PreferenceActivity implements
                                 .setSummary(R.string.settings_revert_defaults_summary);
           mRestoreDefaultPreference.setOnPreferenceClickListener(this);
           root.addPreference(mRestoreDefaultPreference);
+          applyCardLayout(root);
           return root;
         }
 

@@ -99,7 +99,7 @@
 
         <activity android:name=".Settings"
                   android:exported="true"
-                  android:theme="@style/FMTheme"
+                  android:theme="@style/FM2SettingsTheme"
                   android:label="@string/menu_settings">
 
             <intent-filter>
