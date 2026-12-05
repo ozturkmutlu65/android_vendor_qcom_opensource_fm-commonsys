@@ -286,7 +286,13 @@ public class FMRadio extends Activity {
          new IFMRadioServiceCallbacks.Stub() {
       public void onEnabled() {
          mBusy = false;
-         mHandler.post(mRefresh);
+         /* Like the original app: tune again once the chip reports it is enabled, so the
+          * audio path is always brought up for the last tuned station. */
+         mHandler.post(new Runnable() {
+            public void run() {
+               tuneTo(FmSharedPreferences.getTunedFrequency());
+            }
+         });
       }
       public void onDisabled() {
          mBusy = false;
@@ -475,6 +481,16 @@ public class FMRadio extends Activity {
                      Toast.LENGTH_LONG).show();
             }
             refreshAll();
+            if (ok) {
+               /* One more tune shortly after power-up in case the first one was dropped. */
+               mHandler.postDelayed(new Runnable() {
+                  public void run() {
+                     if (isFmOn() && !mTuning && !mScanning && !mSeeking) {
+                        tuneTo(FmSharedPreferences.getTunedFrequency());
+                     }
+                  }
+               }, 700);
+            }
          }
       });
    }

@@ -2061,6 +2061,15 @@ public class FMRadioService extends Service
                } else if (isAntennaAvailable()) {
                   if (fmOn()) {
                      tune(FmSharedPreferences.getTunedFrequency());
+                     /* retune once shortly after power-up in case the first tune was dropped */
+                     new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                           new Runnable() {
+                              public void run() {
+                                 if (isFmOn()) {
+                                    tune(FmSharedPreferences.getTunedFrequency());
+                                 }
+                              }
+                           }, 700);
                   }
                } else {
                   Log.w(LOGTAG, "toggle power: no antenna (headset) available");
