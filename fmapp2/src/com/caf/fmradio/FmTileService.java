@@ -9,7 +9,20 @@ import android.service.quicksettings.TileService;
 /** Quick settings tile: "FM Radio / station name", tap to switch the radio on or off. */
 public class FmTileService extends TileService {
 
+    private static volatile FmTileService sListening;
+    private static final android.os.Handler MAIN =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+
     static void refresh(Context context) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                FmTileService t = sListening;
+                if (t != null) {
+                    t.update();
+                }
+            }
+        });
         TileService.requestListeningState(context,
                 new ComponentName(context, FmTileService.class));
     }
@@ -17,12 +30,24 @@ public class FmTileService extends TileService {
     @Override
     public void onStartListening() {
         super.onStartListening();
+        sListening = this;
         update();
+    }
+
+    @Override
+    public void onStopListening() {
+        if (sListening == this) {
+            sListening = null;
+        }
+        super.onStopListening();
     }
 
     @Override
     public void onClick() {
         super.onClick();
+        /* Show the expected state right away; the service publishes the real one afterwards. */
+        Fm2Util.sFmOn = !Fm2Util.sFmOn;
+        update();
         try {
             startService(new android.content.Intent(this, FMRadioService.class)
                     .setAction(FMRadioService.ACTION_TOGGLE_POWER));
