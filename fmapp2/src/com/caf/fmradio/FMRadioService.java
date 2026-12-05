@@ -1213,6 +1213,34 @@ public class FMRadioService extends Service
    }
 
    private final MediaSession.Callback mSessionCallback = new MediaSession.Callback() {
+        /* Transport controls from the lock screen / quick settings media card. */
+        @Override
+        public void onPause() {
+            switchOffFromSession();
+        }
+
+        @Override
+        public void onStop() {
+            switchOffFromSession();
+        }
+
+        @Override
+        public void onPlay() {
+            if (!isFmOn()) {
+                togglePowerFromSurface();
+            }
+        }
+
+        @Override
+        public void onSkipToNext() {
+            seekFromSession(true);
+        }
+
+        @Override
+        public void onSkipToPrevious() {
+            seekFromSession(false);
+        }
+
         @Override
         public boolean onMediaButtonEvent(Intent intent) {
             KeyEvent event = (KeyEvent) intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
@@ -2157,6 +2185,44 @@ public class FMRadioService extends Service
       mFMOn = false;
       Fm2Util.publish(getApplicationContext(), false,
               FmSharedPreferences.getTunedFrequency(), "");
+   }
+
+   /** FM has no real pause: "pause" from a media card turns the radio off. */
+   private void switchOffFromSession() {
+      new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+         public void run() {
+            try {
+               if (isFmOn()) {
+                  fmOff(FM_OFF_FROM_APPLICATION);
+                  try {
+                     if ((mServiceInUse) && (mCallbacks != null)) {
+                        mCallbacks.onDisabled();
+                     }
+                  } catch (RemoteException e) {
+                     Log.e(LOGTAG, "onDisabled callback failed", e);
+                  }
+               }
+            } catch (RuntimeException e) {
+               Log.e(LOGTAG, "switch off from session failed", e);
+            }
+            Fm2Util.publish(getApplicationContext(), isFmOn(),
+                    FmSharedPreferences.getTunedFrequency(), getProgramServiceSafe());
+         }
+      });
+   }
+
+   private void seekFromSession(final boolean up) {
+      new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+         public void run() {
+            try {
+               if (isFmOn()) {
+                  seek(up);
+               }
+            } catch (RuntimeException e) {
+               Log.e(LOGTAG, "seek from session failed", e);
+            }
+         }
+      });
    }
 
    /** Switches the radio on or off on behalf of the widget / quick settings tile. */
