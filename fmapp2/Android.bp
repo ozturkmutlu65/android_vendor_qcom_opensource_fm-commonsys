@@ -10,5 +10,12 @@ android_app {
     platform_apis: true,
     aaptflags: ["--legacy"],
     system_ext_specific: true,
-    required: ["qcom.fmradio", "qcom.fmradio.xml"],
+    required: ["qcom.fmradio", "qcom.fmradio.xml", "privapp_whitelist_com.caf.fmradio.xml"],
+}
+
+prebuilt_etc {
+    name: "privapp_whitelist_com.caf.fmradio.xml",
+    src: "privapp_whitelist_com.caf.fmradio.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
 }
