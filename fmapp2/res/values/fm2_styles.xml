@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="FM2Theme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fm2_background</item>
+        <item name="android:statusBarColor">@color/fm2_background</item>
+        <item name="android:navigationBarColor">@color/fm2_background</item>
+        <item name="android:colorPrimary">@color/fm2_primary</item>
+        <item name="android:colorPrimaryDark">@color/fm2_background</item>
+        <item name="android:colorAccent">@color/fm2_primary</item>
+        <item name="android:colorBackground">@color/fm2_background</item>
+        <item name="android:textColorPrimary">@color/fm2_on_surface</item>
+        <item name="android:textColorSecondary">@color/fm2_on_surface_variant</item>
+        <item name="android:alertDialogTheme">@style/FM2Dialog</item>
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+
+    <style name="FM2Dialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/fm2_primary</item>
+        <item name="android:colorBackground">@color/fm2_surface_high</item>
+        <item name="android:textColorPrimary">@color/fm2_on_surface</item>
+        <item name="android:textColorSecondary">@color/fm2_on_surface_variant</item>
+    </style>
+
+    <style name="FM2IconButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/fm2_bg_icon_ripple</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:tint">@color/fm2_on_surface_variant</item>
+    </style>
+
+    <style name="FM2ActionButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:background">@drawable/fm2_bg_outline_btn</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="FM2ActionText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/fm2_on_surface</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:singleLine">true</item>
+    </style>
+</resources>

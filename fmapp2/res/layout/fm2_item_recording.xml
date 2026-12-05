@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="20dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="10dp">
+
+    <ImageButton
+        android:id="@+id/fm2_rec_play"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:background="@drawable/fm2_bg_rec_play"
+        android:contentDescription="@string/fm2_status_playing"
+        android:focusable="false"
+        android:padding="14dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/fm2_ic_play"
+        android:tint="@color/fm2_on_secondary_container" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/fm2_rec_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="@color/fm2_on_surface"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/fm2_rec_sub"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="@color/fm2_on_surface_variant"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/fm2_rec_more"
+        style="@style/FM2IconButton"
+        android:contentDescription="@string/fm2_rec_delete"
+        android:focusable="false"
+        android:src="@drawable/fm2_ic_more"
+        android:tint="@color/fm2_on_surface" />
+</LinearLayout>

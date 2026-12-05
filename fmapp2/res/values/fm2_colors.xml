@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark Material 3 style palette (blue seed) -->
+    <color name="fm2_background">#FF1B1B1F</color>
+    <color name="fm2_surface">#FF1B1B1F</color>
+    <color name="fm2_surface_container">#FF26272D</color>
+    <color name="fm2_surface_high">#FF303137</color>
+    <color name="fm2_widget_bg">#FF222329</color>
+    <color name="fm2_on_surface">#FFE4E2E6</color>
+    <color name="fm2_on_surface_variant">#FFC6C6D0</color>
+    <color name="fm2_outline">#FF90909A</color>
+    <color name="fm2_outline_variant">#FF45464F</color>
+    <color name="fm2_primary">#FFB6C4FF</color>
+    <color name="fm2_on_primary">#FF1A2D63</color>
+    <color name="fm2_blob">#FF30488A</color>
+    <color name="fm2_blob_off">#FF2A3047</color>
+    <color name="fm2_on_blob">#FFDCE1FF</color>
+    <color name="fm2_secondary_container">#FF414659</color>
+    <color name="fm2_on_secondary_container">#FFDCE1F9</color>
+    <color name="fm2_tertiary_container">#FF5B3F5F</color>
+    <color name="fm2_on_tertiary_container">#FFF6D9F6</color>
+    <color name="fm2_tick">#FF8E909E</color>
+    <color name="fm2_record">#FFFFB4AB</color>
+    <color name="fm2_ripple">#33FFFFFF</color>
+</resources>

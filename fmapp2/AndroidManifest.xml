@@ -73,7 +73,7 @@
             android:screenOrientation="portrait"
             android:allowTaskReparenting="true"
             android:launchMode="singleTask"
-            android:theme="@style/FMTheme"
+            android:theme="@style/FM2Theme"
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:excludeFromRecents="false"
             android:exported="true" >
@@ -138,6 +138,31 @@
             </intent-filter>
 
        </activity>
+
+       <activity android:name=".RecordingsActivity"
+            android:exported="false"
+            android:theme="@style/FM2Theme"
+            android:label="@string/fm2_recordings_title" />
+
+       <receiver android:name=".FmWidgetProvider"
+            android:label="@string/fm2_widget_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/fm2_widget_info" />
+       </receiver>
+
+       <service android:name=".FmTileService"
+            android:icon="@drawable/fm2_ic_radio"
+            android:label="@string/fm2_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+       </service>
 
        <service android:name=".FMRadioService"
             android:foregroundServiceType="mediaPlayback"

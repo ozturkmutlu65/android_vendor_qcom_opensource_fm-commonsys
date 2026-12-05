@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fm2_title">FM Radio</string>
+
+    <!-- Status line inside the frequency blob -->
+    <string name="fm2_status_connecting">Connecting…</string>
+    <string name="fm2_status_playing">Playing</string>
+    <string name="fm2_status_paused">Paused</string>
+    <string name="fm2_status_tuning">Tuning…</string>
+    <string name="fm2_status_searching">Searching…</string>
+    <string name="fm2_status_scanning">Scanning…</string>
+    <string name="fm2_status_no_headset">Plug in headset</string>
+    <string name="fm2_status_muted">Muted</string>
+    <string name="fm2_stereo">Stereo</string>
+    <string name="fm2_mono">Mono</string>
+    <string name="fm2_mhz">MHz</string>
+
+    <string name="fm2_dial_hint">Drag the dial to fine-tune</string>
+    <string name="fm2_unknown_station">FM station</string>
+    <string name="fm2_no_station_info">No station info</string>
+
+    <!-- Action buttons -->
+    <string name="fm2_save">Save</string>
+    <string name="fm2_saved">Saved</string>
+    <string name="fm2_headset">Headset</string>
+    <string name="fm2_speaker">Speaker</string>
+    <string name="fm2_record">Record</string>
+
+    <!-- Favourites -->
+    <string name="fm2_favourites">Favourites</string>
+    <string name="fm2_stations">Stations</string>
+    <string name="fm2_fav_added">Saved to favourites</string>
+    <string name="fm2_fav_removed">Removed from favourites</string>
+    <string name="fm2_fav_none">No favourites yet</string>
+    <string name="fm2_fav_rename">Rename</string>
+    <string name="fm2_fav_remove">Remove</string>
+    <string name="fm2_rename_title">Rename station</string>
+
+    <!-- Overflow menu -->
+    <string name="fm2_menu_scan">Scan for stations</string>
+    <string name="fm2_menu_recordings">Recordings</string>
+    <string name="fm2_menu_station_list">Station list</string>
+    <string name="fm2_menu_settings">Settings</string>
+
+    <!-- Sleep timer -->
+    <string name="fm2_sleep_title">Sleep timer</string>
+    <string name="fm2_sleep_minutes">%1$d min</string>
+    <string name="fm2_sleep_off">Turn off timer</string>
+    <string name="fm2_sleep_set">Radio will turn off in %1$d min</string>
+    <string name="fm2_sleep_cancelled">Sleep timer turned off</string>
+
+    <!-- Scan / dialogs / toasts -->
+    <string name="fm2_scan_progress">Scanning for stations…</string>
+    <string name="fm2_scan_none">No stations found</string>
+    <string name="fm2_cancel">Cancel</string>
+    <string name="fm2_ok">OK</string>
+    <string name="fm2_record_failed">Couldn\'t start recording</string>
+    <string name="fm2_enable_failed">Couldn\'t turn on the radio</string>
+    <string name="fm2_plug_headset">Plug in a headset to use as antenna</string>
+
+    <!-- Recordings screen -->
+    <string name="fm2_recordings_title">Recordings</string>
+    <string name="fm2_recordings_empty">No recordings yet</string>
+    <string name="fm2_rec_share">Share</string>
+    <string name="fm2_rec_delete">Delete</string>
+    <string name="fm2_rec_delete_q">Delete this recording?</string>
+    <string name="fm2_rec_deleted">Recording deleted</string>
+    <string name="fm2_rec_play_error">Can\'t play this recording</string>
+    <string name="fm2_rec_share_title">Share recording</string>
+
+    <!-- Widget / quick settings tile -->
+    <string name="fm2_widget_label">FM Radio mini player</string>
+    <string name="fm2_widget_hint">Tap Save to pin a station here</string>
+    <string name="fm2_widget_line_on">%1$s MHz · Playing</string>
+    <string name="fm2_widget_line_off">Off</string>
+    <string name="fm2_tile_label">FM Radio</string>
+</resources>

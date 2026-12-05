@@ -190,6 +190,8 @@ public class FMRadioService extends Service
    private boolean mNotchFilterSet = false;
    public static final int STOP_SERVICE = 0;
    public static final int STOP_RECORD = 1;
+   /** Sent by the home screen widget and the quick settings tile to switch the radio on/off. */
+   public static final String ACTION_TOGGLE_POWER = "com.caf.fmradio.action.TOGGLE_POWER";
    // A2dp Device Status will be queried through this class
    A2dpDeviceStatus mA2dpDeviceState = null;
    private boolean mA2dpDeviceSupportInHal = false;
@@ -1120,6 +1122,10 @@ public class FMRadioService extends Service
       cancelAlarmDealyedServiceStop();
       setAlarmDelayedServiceStop();
 
+      if (intent != null && ACTION_TOGGLE_POWER.equals(intent.getAction())) {
+         togglePowerFromSurface();
+      }
+
       return START_STICKY;
    }
 
@@ -2014,6 +2020,17 @@ public class FMRadioService extends Service
           startForeground(FMRADIOSERVICE_STATUS, notification,
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
           mFMOn = true;
+          Fm2Util.publish(context, true, FmSharedPreferences.getTunedFrequency(),
+                  getProgramServiceSafe());
+      }
+   }
+
+   private String getProgramServiceSafe() {
+      try {
+         String ps = getProgramService();
+         return ps == null ? "" : ps;
+      } catch (RuntimeException e) {
+         return "";
       }
    }
 
@@ -2030,6 +2047,29 @@ public class FMRadioService extends Service
       }
       gotoIdleState();
       mFMOn = false;
+      Fm2Util.publish(getApplicationContext(), false,
+              FmSharedPreferences.getTunedFrequency(), "");
+   }
+
+   /** Switches the radio on or off on behalf of the widget / quick settings tile. */
+   private void togglePowerFromSurface() {
+      new Thread(new Runnable() {
+         public void run() {
+            try {
+               if (isFmOn()) {
+                  fmOff(FM_OFF_FROM_APPLICATION);
+               } else if (isAntennaAvailable()) {
+                  if (fmOn()) {
+                     tune(FmSharedPreferences.getTunedFrequency());
+                  }
+               } else {
+                  Log.w(LOGTAG, "toggle power: no antenna (headset) available");
+               }
+            } catch (RuntimeException e) {
+               Log.e(LOGTAG, "toggle power failed", e);
+            }
+         }
+      }, "FM2-toggle").start();
    }
 
    private void gotoIdleState() {
@@ -3751,6 +3791,7 @@ public class FMRadioService extends Service
                {
                   mCallbacks.onProgramServiceChanged();
                }
+               Fm2Util.publishPs(getApplicationContext(), mFMRxRDSData.getPrgmServices());
             }
          } catch (RemoteException e)
          {

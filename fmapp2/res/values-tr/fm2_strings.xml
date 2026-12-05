@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fm2_title">FM Radyo</string>
+
+    <string name="fm2_status_connecting">Bağlanıyor…</string>
+    <string name="fm2_status_playing">Çalıyor</string>
+    <string name="fm2_status_paused">Duraklatıldı</string>
+    <string name="fm2_status_tuning">Ayarlanıyor…</string>
+    <string name="fm2_status_searching">Aranıyor…</string>
+    <string name="fm2_status_scanning">Taranıyor…</string>
+    <string name="fm2_status_no_headset">Kulaklığı tak</string>
+    <string name="fm2_status_muted">Sessiz</string>
+    <string name="fm2_stereo">Stereo</string>
+    <string name="fm2_mono">Mono</string>
+    <string name="fm2_mhz">MHz</string>
+
+    <string name="fm2_dial_hint">Hassas ayar için kadranı sürükle</string>
+    <string name="fm2_unknown_station">FM istasyonu</string>
+    <string name="fm2_no_station_info">İstasyon bilgisi yok</string>
+
+    <string name="fm2_save">Kaydet</string>
+    <string name="fm2_saved">Kaydedildi</string>
+    <string name="fm2_headset">Kulaklık</string>
+    <string name="fm2_speaker">Hoparlör</string>
+    <string name="fm2_record">Kayıt</string>
+
+    <string name="fm2_favourites">Favoriler</string>
+    <string name="fm2_stations">İstasyonlar</string>
+    <string name="fm2_fav_added">Favorilere eklendi</string>
+    <string name="fm2_fav_removed">Favorilerden çıkarıldı</string>
+    <string name="fm2_fav_none">Henüz favori yok</string>
+    <string name="fm2_fav_rename">Yeniden adlandır</string>
+    <string name="fm2_fav_remove">Kaldır</string>
+    <string name="fm2_rename_title">İstasyonu yeniden adlandır</string>
+
+    <string name="fm2_menu_scan">İstasyonları tara</string>
+    <string name="fm2_menu_recordings">Kayıtlar</string>
+    <string name="fm2_menu_station_list">İstasyon listesi</string>
+    <string name="fm2_menu_settings">Ayarlar</string>
+
+    <string name="fm2_sleep_title">Uyku zamanlayıcısı</string>
+    <string name="fm2_sleep_minutes">%1$d dk</string>
+    <string name="fm2_sleep_off">Zamanlayıcıyı kapat</string>
+    <string name="fm2_sleep_set">Radyo %1$d dk sonra kapanacak</string>
+    <string name="fm2_sleep_cancelled">Uyku zamanlayıcısı kapatıldı</string>
+
+    <string name="fm2_scan_progress">İstasyonlar taranıyor…</string>
+    <string name="fm2_scan_none">İstasyon bulunamadı</string>
+    <string name="fm2_cancel">İptal</string>
+    <string name="fm2_ok">Tamam</string>
+    <string name="fm2_record_failed">Kayıt başlatılamadı</string>
+    <string name="fm2_enable_failed">Radyo açılamadı</string>
+    <string name="fm2_plug_headset">Anten olarak kullanmak için kulaklık tak</string>
+
+    <string name="fm2_recordings_title">Kayıtlar</string>
+    <string name="fm2_recordings_empty">Henüz kayıt yok</string>
+    <string name="fm2_rec_share">Paylaş</string>
+    <string name="fm2_rec_delete">Sil</string>
+    <string name="fm2_rec_delete_q">Bu kayıt silinsin mi?</string>
+    <string name="fm2_rec_deleted">Kayıt silindi</string>
+    <string name="fm2_rec_play_error">Bu kayıt oynatılamıyor</string>
+    <string name="fm2_rec_share_title">Kaydı paylaş</string>
+
+    <string name="fm2_widget_label">FM Radyo mini oynatıcı</string>
+    <string name="fm2_widget_hint">Buraya sabitlemek için Kaydet\'e dokun</string>
+    <string name="fm2_widget_line_on">%1$s MHz · Çalıyor</string>
+    <string name="fm2_widget_line_off">Kapalı</string>
+    <string name="fm2_tile_label">FM Radyo</string>
+</resources>
