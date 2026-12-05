@@ -107,6 +107,9 @@ public class StationListActivity extends Activity implements
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.station_list);
+        if (getActionBar() != null) {
+            getActionBar().setDisplayHomeAsUpEnabled(true);
+        }
         bindService((new Intent()).setClass(this, FMRadioService.class), osc, 0);
 
         mStationList = (ListView) findViewById(R.id.station_list);
@@ -182,6 +185,15 @@ public class StationListActivity extends Activity implements
             }
         }
         return false;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(android.view.MenuItem item) {
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     private void createRenameDeleteDialog(int id, Dialog dialog) {

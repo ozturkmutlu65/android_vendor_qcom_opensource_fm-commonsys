@@ -63,6 +63,7 @@
         <item name="android:textColorSecondary">@color/fm2_on_surface_variant</item>
         <item name="android:actionBarStyle">@style/FM2ActionBar</item>
         <item name="android:alertDialogTheme">@style/FM2Dialog</item>
+        <item name="android:dialogTheme">@style/FM2Dialog</item>
         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
     </style>
 

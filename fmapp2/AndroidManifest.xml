@@ -130,6 +130,7 @@
 
        <activity android:name=".StationListActivity"
             android:exported="true"
+            android:theme="@style/FM2SettingsTheme"
             android:label="@string/menu_all_channels"
             android:configChanges="orientation|keyboardHidden|screenSize|fontScale">
 
