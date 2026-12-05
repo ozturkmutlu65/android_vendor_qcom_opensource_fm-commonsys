@@ -2775,6 +2775,9 @@ public class FMRadioService extends Service
    }
 
    public boolean isSearchInProgress() {
+      if (mReceiver == null) {
+         return false;
+      }
       int state = mReceiver.getFMState();
       return state == qcom.fmradio.FmTransceiver.FMState_Srch_InProg;
    }

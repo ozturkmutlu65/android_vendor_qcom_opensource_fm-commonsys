@@ -409,7 +409,7 @@ public class FMRadio extends Activity {
          mMuted = mService.isMuted();
          mScanning = mService.isSearchInProgress() && mScanning;
          mAntenna = mService.isAntennaAvailable();
-      } catch (RemoteException e) {
+      } catch (RemoteException | RuntimeException e) {
          Log.e(LOGTAG, "syncFromService failed", e);
       }
    }
