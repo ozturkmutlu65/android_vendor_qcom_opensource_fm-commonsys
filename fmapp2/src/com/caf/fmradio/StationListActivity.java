@@ -28,313 +28,325 @@
  */
 package com.caf.fmradio;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.Dialog;
-import android.content.BroadcastReceiver;
 import android.content.ComponentName;
-import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
-import android.os.Handler.Callback;
 import android.text.TextUtils;
 import android.util.Log;
-import android.view.ContextMenu;
-import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.ContextMenu.ContextMenuInfo;
-import android.view.View.OnClickListener;
-import android.widget.AdapterView;
-import android.widget.Button;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ListView;
-import android.widget.SimpleAdapter;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.AdapterView.AdapterContextMenuInfo;
-import android.widget.AdapterView.OnItemClickListener;
-import android.widget.AdapterView.OnItemLongClickListener;
 
-public class StationListActivity extends Activity implements
-        View.OnCreateContextMenuListener {
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Stations found by the last scan. Tap one to tune, star it to keep it as a favourite. */
+public class StationListActivity extends Activity {
 
     private static final String LOGTAG = "StationList";
-    private ListView mStationList;
-    private PresetList mPresetList;
-    private SimpleAdapter mAdapter;
-    private static IFMRadioService mService = null;
-    private static final int CONTEXT_MENU_RENAME = 1;
-    private static final int CONTEXT_MENU_DELETE = 2;
 
-    static final int DIALOG_RENAME_ID = 0;
-    static final int DIALOG_DELETE_ID = 1;
-    // private static String mDialogTitle;
-    private static String mDialogStationName;
-    private static int mItemId;
-    private Dialog mRenameDialog;
-    private Dialog mDeleteDialog;
-    //whether is the first headset plug event
-    private boolean isFirst = true;
-    private ServiceConnection osc = new ServiceConnection() {
-        public void onServiceConnected(ComponentName classname, IBinder obj) {
-            mService = IFMRadioService.Stub.asInterface(obj);
-            if (mService != null) {
-                return;
-            } else {
+    private static class Station {
+        int prefIndex;      // index used in the scan preferences (1-based)
+        int frequency;      // kHz
+        String name;
+    }
+
+    private final List<Station> mStations = new ArrayList<Station>();
+    private ListView mList;
+    private TextView mEmpty;
+    private StationAdapter mAdapter;
+    private FmSharedPreferences mPrefs;
+    private IFMRadioService mService;
+    private boolean mBound = false;
+
+    private final ServiceConnection mConnection = new ServiceConnection() {
+        public void onServiceConnected(ComponentName name, IBinder binder) {
+            mService = IFMRadioService.Stub.asInterface(binder);
+            if (mService == null) {
                 Log.e(LOGTAG, "IFMRadioService onServiceConnected failed");
             }
         }
 
-        public void onServiceDisconnected(ComponentName classname) {
+        public void onServiceDisconnected(ComponentName name) {
+            mService = null;
         }
     };
-
-    ArrayList<HashMap<String, String>> list = new ArrayList<HashMap<String, String>>();
-    HashMap<Integer, Integer> mIndex = new HashMap<Integer, Integer>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.station_list);
-        if (getActionBar() != null) {
-            getActionBar().setDisplayHomeAsUpEnabled(true);
-        }
-        bindService((new Intent()).setClass(this, FMRadioService.class), osc, 0);
-
-        mStationList = (ListView) findViewById(R.id.station_list);
-        // mPresetList = new PresetList("StationList");
-        mStationList.setOnCreateContextMenuListener(this);
-        mStationList.setOnItemClickListener(new OnItemClickListener() {
-
+        mPrefs = new FmSharedPreferences(this);
+        findViewById(R.id.fm2_sl_back).setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onItemClick(AdapterView<?> arg0, View arg1, int arg2,
-                    long arg3) {
-                String freq = ((HashMap<String, String>) mAdapter.getItem(arg2))
-                        .get("freq");
-                Float fFreq = Float.parseFloat(freq);
-                if (mService != null) {
-                    try {
-                        mService.tune((int) ((fFreq * 1000)));
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
-                    }
-                } else {
-                    Log.d(LOGTAG, "mService is null........");
-                }
+            public void onClick(View v) {
+                finish();
             }
         });
-    }
-
-    @Override
-    public boolean onContextItemSelected(MenuItem item) {
-        // TODO Auto-generated method stub
-        AdapterContextMenuInfo mi = (AdapterContextMenuInfo) item.getMenuInfo();
-        switch (item.getItemId()) {
-        case CONTEXT_MENU_RENAME:
-            mRenameDialog = new Dialog(this);
-            mRenameDialog.setContentView(R.layout.rename_dialog);
-            createRenameDeleteDialog(DIALOG_RENAME_ID, mRenameDialog);
-            mRenameDialog.show();
-            break;
-
-        case CONTEXT_MENU_DELETE:
-            mDeleteDialog = new Dialog(this);
-            mDeleteDialog.setContentView(R.layout.delete_dialog);
-            createRenameDeleteDialog(DIALOG_DELETE_ID, mDeleteDialog);
-            mDeleteDialog.show();
-            break;
-
-        }
-
-        return true;
-    }
-
-    @Override
-    public void onCreateContextMenu(ContextMenu menu, View v,
-            ContextMenuInfo menuInfo) {
-        // TODO Auto-generated method stub
-        AdapterContextMenuInfo mi = (AdapterContextMenuInfo) menuInfo;
-        menu.add(0, CONTEXT_MENU_RENAME, 0, getString(R.string.preset_rename));
-        menu.add(0, CONTEXT_MENU_DELETE, 0, getString(R.string.preset_delete));
-        mItemId = mi.position;
-        menu.setHeaderTitle(getString(R.string.station_name, getNameFromId(mItemId)));
+        mList = (ListView) findViewById(R.id.station_list);
+        mEmpty = (TextView) findViewById(R.id.fm2_sl_empty);
+        mAdapter = new StationAdapter();
+        mList.setAdapter(mAdapter);
+        mBound = bindService(new Intent(this, FMRadioService.class), mConnection, 0);
     }
 
     @Override
     protected void onResume() {
-        // TODO Auto-generated method stub
-        load();
         super.onResume();
+        load();
     }
 
-    private boolean stationNameExist(String name) {
-        for (HashMap<String, String> item : list) {
-            if (item != null && name.equals(item.get("name"))) {
+    @Override
+    protected void onDestroy() {
+        if (mBound) {
+            unbindService(mConnection);
+            mBound = false;
+        }
+        mService = null;
+        super.onDestroy();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Data                                                               */
+    /* ------------------------------------------------------------------ */
+
+    private void load() {
+        mStations.clear();
+        SharedPreferences sp = getSharedPreferences(FMRadio.SCAN_STATION_PREFS_NAME, 0);
+        int count = sp.getInt(FMRadio.NUM_OF_STATIONS, 0);
+        for (int i = 1; i <= count; i++) {
+            String name = sp.getString(FMRadio.STATION_NAME + i, "");
+            int frequency = sp.getInt(FMRadio.STATION_FREQUENCY + i, 0);
+            if (!"".equals(name) && frequency != 0) {
+                Station s = new Station();
+                s.prefIndex = i;
+                s.frequency = frequency;
+                s.name = name;
+                mStations.add(s);
+            }
+        }
+        mAdapter.notifyDataSetChanged();
+        mEmpty.setVisibility(mStations.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    /** Scanned stations are named "1", "2", ... until the user renames them. */
+    private static boolean isDefaultName(Station s) {
+        return TextUtils.isDigitsOnly(s.name);
+    }
+
+    private boolean nameExists(String name) {
+        for (Station s : mStations) {
+            if (name.equals(s.name)) {
                 return true;
             }
         }
         return false;
     }
 
-    @Override
-    public boolean onOptionsItemSelected(android.view.MenuItem item) {
-        if (item.getItemId() == android.R.id.home) {
-            finish();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
+    private void saveName(Station s, String name) {
+        SharedPreferences.Editor editor =
+                getSharedPreferences(FMRadio.SCAN_STATION_PREFS_NAME, 0).edit();
+        editor.putString(FMRadio.STATION_NAME + s.prefIndex, name);
+        editor.commit();
+        load();
     }
 
-    private void createRenameDeleteDialog(int id, Dialog dialog) {
-        // TODO Auto-generated method stub
-        // super.onPrepareDialog(id, dialog);
-        // After change system language, current function will be executed before
-        // onResume , so execute load to ensure adapter is not null.
+    private void deleteStation(Station s) {
+        SharedPreferences.Editor editor =
+                getSharedPreferences(FMRadio.SCAN_STATION_PREFS_NAME, 0).edit();
+        editor.remove(FMRadio.STATION_NAME + s.prefIndex);
+        editor.remove(FMRadio.STATION_FREQUENCY + s.prefIndex);
+        editor.commit();
         load();
-        switch (id) {
-        case DIALOG_RENAME_ID:
-            mRenameDialog.setTitle(getString(R.string.station_name, getNameFromId(mItemId)));
-            final EditText editText = (EditText) mRenameDialog
-                    .findViewById(R.id.name);
-            editText.setText(getNameFromId(mItemId));
-            Button bOk = (Button) mRenameDialog.findViewById(R.id.save);
+    }
 
-            bOk.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    String rename = editText.getText().toString();
-                    if (TextUtils.isEmpty(rename) || TextUtils.isEmpty(rename.trim())) {
-                        Context context = getApplicationContext();
-                        Toast toast = Toast.makeText(context, getString(R.string.station_name_empty),
-                                Toast.LENGTH_SHORT);
-                        toast.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.CENTER_VERTICAL, 0, 0);
-                        toast.show();
-                    } else if (stationNameExist(rename)) {
-                        Context context = getApplicationContext();
-                        Toast toast = Toast.makeText(context,
-                                getString(R.string.station_name_exist, rename), Toast.LENGTH_SHORT);
-                        toast.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.CENTER_VERTICAL, 0, 0);
-                        toast.show();
-                    } else {
-                        saveStationName(mItemId,rename);
-                        mRenameDialog.dismiss();
+    private void tune(Station s) {
+        FmSharedPreferences.setTunedFrequency(s.frequency);
+        if (mService != null) {
+            try {
+                mService.tune(s.frequency);
+            } catch (RemoteException e) {
+                Log.e(LOGTAG, "tune failed", e);
+            }
+        } else {
+            Log.d(LOGTAG, "mService is null");
+        }
+        finish();
+    }
+
+    private PresetStation favouriteOf(Station s) {
+        return FmSharedPreferences.getStationFromFrequency(s.frequency);
+    }
+
+    private void toggleFavourite(Station s) {
+        PresetStation existing = favouriteOf(s);
+        if (existing != null) {
+            FmSharedPreferences.removeStation(FmSharedPreferences.getCurrentListIndex(), existing);
+            Toast.makeText(this, R.string.fm2_fav_removed, Toast.LENGTH_SHORT).show();
+        } else {
+            FmSharedPreferences.addStation(isDefaultName(s) ? "" : s.name, s.frequency,
+                    FmSharedPreferences.getCurrentListIndex());
+            Toast.makeText(this, R.string.fm2_fav_added, Toast.LENGTH_SHORT).show();
+        }
+        mPrefs.Save();
+        mAdapter.notifyDataSetChanged();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Dialogs                                                            */
+    /* ------------------------------------------------------------------ */
+
+    private void showRename(final Station s) {
+        final EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setText(s.name);
+        input.selectAll();
+        final AlertDialog dialog = new AlertDialog.Builder(this, R.style.FM2Dialog)
+                .setTitle(getString(R.string.station_name, s.name))
+                .setView(input)
+                .setNegativeButton(R.string.fm2_cancel, null)
+                .setPositiveButton(R.string.fm2_ok, null)
+                .create();
+        dialog.show();
+        /* Keep the dialog open when the name is rejected. */
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String rename = input.getText().toString();
+                if (TextUtils.isEmpty(rename) || TextUtils.isEmpty(rename.trim())) {
+                    Toast.makeText(StationListActivity.this, R.string.station_name_empty,
+                            Toast.LENGTH_SHORT).show();
+                } else if (!rename.equals(s.name) && nameExists(rename)) {
+                    Toast.makeText(StationListActivity.this,
+                            getString(R.string.station_name_exist, rename),
+                            Toast.LENGTH_SHORT).show();
+                } else {
+                    saveName(s, rename);
+                    dialog.dismiss();
+                }
+            }
+        });
+    }
+
+    private void showDelete(final Station s) {
+        new AlertDialog.Builder(this, R.style.FM2Dialog)
+                .setTitle(getString(R.string.station_list_delete_station, s.name))
+                .setMessage(getString(R.string.station_list_delete_station_prompt, s.name))
+                .setNegativeButton(R.string.fm2_cancel, null)
+                .setPositiveButton(R.string.fm2_rec_delete, new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int which) {
+                        deleteStation(s);
                     }
-                }
+                })
+                .show();
+    }
 
-            });
-            Button bCancel = (Button) mRenameDialog.findViewById(R.id.cancel);
-            bCancel.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    // TODO Auto-generated method stub
-                    mRenameDialog.dismiss();
+    private void showMenu(View anchor, final Station s) {
+        PopupMenu pm = new PopupMenu(this, anchor);
+        pm.getMenu().add(0, 1, 0, R.string.preset_rename);
+        pm.getMenu().add(0, 2, 1, R.string.preset_delete);
+        pm.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
+            public boolean onMenuItemClick(MenuItem item) {
+                if (item.getItemId() == 1) {
+                    showRename(s);
+                } else {
+                    showDelete(s);
                 }
-            });
-            break;
-        case DIALOG_DELETE_ID:
-            mDeleteDialog.setTitle(getString(R.string.station_list_delete_station, getNameFromId(mItemId)));
-            TextView prompt = (TextView) mDeleteDialog.findViewById(R.id.prompt);
-            prompt.setText(getString(R.string.station_list_delete_station_prompt,getNameFromId(mItemId)));
-            Button bDelete = (Button) mDeleteDialog.findViewById(R.id.delete);
+                return true;
+            }
+        });
+        pm.show();
+    }
 
-            bDelete.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    deleteStation(mItemId);
-                    mDeleteDialog.dismiss();
-                }
-            });
-            Button bCancelDelete = (Button) mDeleteDialog.findViewById(R.id.cancel);
-            bCancelDelete.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    mDeleteDialog.dismiss();
-                }
-            });
-            break;
+    /* ------------------------------------------------------------------ */
+    /* Adapter                                                            */
+    /* ------------------------------------------------------------------ */
+
+    private class StationAdapter extends BaseAdapter {
+        @Override
+        public int getCount() {
+            return mStations.size();
         }
-    }
 
-    private void saveStationName(int id, String name) {
-        Integer stationIndex = mIndex.get(new Integer(id));
-        SharedPreferences sp = getSharedPreferences(
-                FMRadio.SCAN_STATION_PREFS_NAME, 0);
-        SharedPreferences.Editor editor = sp.edit();
-        editor
-                .putString(FMRadio.STATION_NAME + (stationIndex.intValue()),
-                        name);
-        editor.commit();
-        load();
-    }
+        @Override
+        public Object getItem(int position) {
+            return mStations.get(position);
+        }
 
-    private void deleteStation(int id) {
-        SharedPreferences sp = getSharedPreferences(
-                FMRadio.SCAN_STATION_PREFS_NAME, 0);
-        Integer stationIndex = mIndex.get(new Integer(id));
-        SharedPreferences.Editor editor = sp.edit();
-        editor.remove(FMRadio.STATION_NAME + (stationIndex));
-        editor.remove(FMRadio.STATION_FREQUENCY + (stationIndex));
-        editor.commit();
-        load();
-    }
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
 
-    private int getFrequencyFromId(int id) {
-        String freq = ((HashMap<String, String>) mAdapter.getItem(id))
-                .get("freq");
-        Float fFreq = Float.parseFloat(freq);
-        return (int) ((fFreq * 1000));
-    }
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            View v = convertView;
+            if (v == null) {
+                v = LayoutInflater.from(StationListActivity.this)
+                        .inflate(R.layout.station_list_item, parent, false);
+            }
+            final Station s = mStations.get(position);
+            final boolean tuned = s.frequency == FmSharedPreferences.getTunedFrequency();
 
-    private String getNameFromId(int id) {
-        String name = ((HashMap<String, String>) mAdapter.getItem(id))
-                .get("name");
-        return name;
+            TextView avatar = (TextView) v.findViewById(R.id.fm2_sl_avatar);
+            avatar.setText(isDefaultName(s) ? String.valueOf(s.frequency / 1000)
+                    : Fm2Util.initials(s.name, s.frequency));
+            avatar.setBackgroundResource(tuned
+                    ? R.drawable.fm2_bg_avatar_selected : R.drawable.fm2_bg_avatar);
 
-    }
+            ((TextView) v.findViewById(R.id.freq)).setText(
+                    Fm2Util.formatFreq(s.frequency) + " " + getString(R.string.fm2_mhz));
+            ((TextView) v.findViewById(R.id.name)).setText(isDefaultName(s)
+                    ? getString(R.string.fm2_station_n, parseIndex(s))
+                    : s.name);
 
-    protected void load() {
-        list.clear();
-        mIndex.clear();
-        SharedPreferences sp = getSharedPreferences(
-                FMRadio.SCAN_STATION_PREFS_NAME, 0);
-        int station_number = sp.getInt(FMRadio.NUM_OF_STATIONS, 0);
-        for (int i = 1; i <= station_number; i++) {
-            HashMap<String, String> item = new HashMap<String, String>();
-            String name = sp.getString(FMRadio.STATION_NAME + i, "");
+            ImageButton fav = (ImageButton) v.findViewById(R.id.fm2_sl_fav);
+            fav.setImageResource(favouriteOf(s) != null
+                    ? R.drawable.fm2_ic_star : R.drawable.fm2_ic_star_border);
+            fav.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    toggleFavourite(s);
+                }
+            });
+            final View more = v.findViewById(R.id.fm2_sl_more);
+            more.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    showMenu(more, s);
+                }
+            });
+            v.findViewById(R.id.item).setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    tune(s);
+                }
+            });
+            return v;
+        }
 
-            int frequency = sp.getInt(FMRadio.STATION_FREQUENCY + i, 0);
-
-            if (!name.equals("") && frequency != 0) {
-                item.put("name", name);
-                item.put("freq", String.valueOf(frequency / 1000.0f));
-                mIndex.put(new Integer(list.size()), new Integer(i));
-                list.add(item);
+        private int parseIndex(Station s) {
+            try {
+                return Integer.parseInt(s.name);
+            } catch (NumberFormatException e) {
+                return s.prefIndex;
             }
         }
-
-        mAdapter = new SimpleAdapter(this, list, R.layout.station_list_item,
-                new String[] { "name", "freq" }, new int[] { R.id.name,
-                        R.id.freq });
-
-        mStationList.setAdapter(mAdapter);
     }
-
-    @Override
-    protected void onDestroy() {
-        unbindService(osc);
-        mService = null;
-        super.onDestroy();
-    }
-
 }

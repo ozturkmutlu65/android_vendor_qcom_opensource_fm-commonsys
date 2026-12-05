@@ -66,4 +66,11 @@
     <string name="fm2_widget_line_on">%1$s MHz · Çalıyor</string>
     <string name="fm2_widget_line_off">Kapalı</string>
     <string name="fm2_tile_label">FM Radyo</string>
+    <string name="fm2_settings_title">Ayarlar</string>
+    <string name="fm2_set_section_band">Frekans bandı</string>
+    <string name="fm2_set_section_audio">Ses ve kayıt</string>
+    <string name="fm2_set_section_other">Diğer</string>
+    <string name="fm2_stations_title">İstasyonlar</string>
+    <string name="fm2_stations_empty">Henüz taranmış istasyon yok. Ana ekrandaki “İstasyonları tara” menüsünü kullan.</string>
+    <string name="fm2_station_n">İstasyon %1$d</string>
 </resources>

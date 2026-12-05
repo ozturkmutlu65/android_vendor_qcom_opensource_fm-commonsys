@@ -99,7 +99,7 @@
 
         <activity android:name=".Settings"
                   android:exported="true"
-                  android:theme="@style/FM2SettingsTheme"
+                  android:theme="@style/FM2Theme"
                   android:label="@string/menu_settings">
 
             <intent-filter>
@@ -130,7 +130,7 @@
 
        <activity android:name=".StationListActivity"
             android:exported="true"
-            android:theme="@style/FM2SettingsTheme"
+            android:theme="@style/FM2Theme"
             android:label="@string/menu_all_channels"
             android:configChanges="orientation|keyboardHidden|screenSize|fontScale">
 
