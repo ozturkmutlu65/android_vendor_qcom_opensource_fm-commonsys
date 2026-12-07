@@ -276,6 +276,14 @@ public class FMRadio extends Activity {
       }
    };
 
+   /** A logo finished downloading: redraw everything, including the favourite chips. */
+   private final Runnable mLogoReady = new Runnable() {
+      public void run() {
+         mFavBuiltFor = Integer.MIN_VALUE;
+         refreshAll();
+      }
+   };
+
    private final Runnable mRefresh = new Runnable() {
       public void run() {
          refreshAll();
@@ -782,9 +790,12 @@ public class FMRadio extends Activity {
          View item = inflater.inflate(R.layout.fm2_item_favorite, mFavContainer, false);
          TextView avatar = (TextView) item.findViewById(R.id.fm2_fav_avatar);
          TextView label = (TextView) item.findViewById(R.id.fm2_fav_label);
-         avatar.setText(Fm2Util.initials(s.getName(), s.getFrequency()));
-         avatar.setBackgroundResource(s.getFrequency() == cur
-               ? R.drawable.fm2_bg_avatar_selected : R.drawable.fm2_bg_avatar);
+         Fm2Util.bindAvatar(this, avatar, s.getName(), s.getFrequency(),
+               s.getFrequency() == cur
+                     ? R.drawable.fm2_bg_avatar_selected : R.drawable.fm2_bg_avatar);
+         if (s.getName() != null && !s.getName().trim().isEmpty()) {
+            LogoStore.request(getApplicationContext(), s.getName(), mLogoReady);
+         }
          String n = s.getName();
          label.setText(n == null || n.trim().isEmpty()
                ? Fm2Util.formatFreq(s.getFrequency()) : n.trim());
@@ -1115,7 +1126,10 @@ public class FMRadio extends Activity {
       }
       mStatus.setText(status);
 
-      mAvatar.setText(Fm2Util.initials(ps, freq));
+      Fm2Util.bindAvatar(this, mAvatar, ps, freq, R.drawable.fm2_bg_avatar);
+      if (!ps.isEmpty()) {
+         LogoStore.request(getApplicationContext(), ps, mLogoReady);
+      }
       mStationName.setText(ps.isEmpty() ? getString(R.string.fm2_unknown_station) : ps);
       mStationSub.setText(rt.isEmpty() ? getString(R.string.fm2_no_station_info) : rt);
 

@@ -96,6 +96,7 @@ public class Settings extends Activity {
     private Row mAfRow;
     private Row mRecordRow;
     private Row mRestoreRow;
+    private Row mLogosRow;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -149,6 +150,12 @@ public class Settings extends Activity {
             finishCard(card);
         }
 
+        card = addSection(content, inflater, R.string.fm2_set_section_look);
+        mLogosRow = addRow(card, inflater, R.string.fm2_set_logos_title);
+        mLogosRow.toggle.setVisibility(View.VISIBLE);
+        mLogosRow.value.setText(R.string.fm2_set_logos_summary);
+        finishCard(card);
+
         card = addSection(content, inflater, R.string.fm2_set_section_other);
         mRestoreRow = addRow(card, inflater, R.string.settings_revert_defaults_title);
         mRestoreRow.value.setText(R.string.settings_revert_defaults_summary);
@@ -193,6 +200,12 @@ public class Settings extends Activity {
                 });
             }
         }
+        mLogosRow.root.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                LogoStore.setEnabled(Settings.this, !LogoStore.isEnabled(Settings.this));
+                refresh();
+            }
+        });
         mRestoreRow.root.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 confirmRestore();
@@ -292,6 +305,8 @@ public class Settings extends Activity {
         setEnabledRow(mSpacingRow, userDefined);
         setEnabledRow(mMinRow, userDefined);
         setEnabledRow(mMaxRow, userDefined);
+
+        mLogosRow.toggle.setChecked(LogoStore.isEnabled(this));
 
         if (mRxMode) {
             mAudioRow.value.setText(mAudioItems[Math.min(audioIndex(), mAudioItems.length - 1)]);

@@ -305,10 +305,9 @@ public class StationListActivity extends Activity {
             final boolean tuned = s.frequency == FmSharedPreferences.getTunedFrequency();
 
             TextView avatar = (TextView) v.findViewById(R.id.fm2_sl_avatar);
-            avatar.setText(isDefaultName(s) ? String.valueOf(s.frequency / 1000)
-                    : Fm2Util.initials(s.name, s.frequency));
-            avatar.setBackgroundResource(tuned
-                    ? R.drawable.fm2_bg_avatar_selected : R.drawable.fm2_bg_avatar);
+            Fm2Util.bindAvatar(StationListActivity.this, avatar,
+                    isDefaultName(s) ? "" : s.name, s.frequency,
+                    tuned ? R.drawable.fm2_bg_avatar_selected : R.drawable.fm2_bg_avatar);
 
             ((TextView) v.findViewById(R.id.freq)).setText(
                     Fm2Util.formatFreq(s.frequency) + " " + getString(R.string.fm2_mhz));

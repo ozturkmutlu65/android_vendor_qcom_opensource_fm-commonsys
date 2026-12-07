@@ -86,4 +86,7 @@
     <string name="fm2_notif_prev">Previous station</string>
     <string name="fm2_notif_next">Next station</string>
     <string name="fm2_notif_off">Turn off</string>
+    <string name="fm2_set_section_look">Appearance</string>
+    <string name="fm2_set_logos_title">Station logos</string>
+    <string name="fm2_set_logos_summary">Look up logos on the internet by station name</string>
 </resources>

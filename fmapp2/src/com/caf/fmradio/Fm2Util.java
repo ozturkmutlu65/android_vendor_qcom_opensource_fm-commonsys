@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.drawable.BitmapDrawable;
+import android.widget.TextView;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
@@ -100,6 +102,24 @@ final class Fm2Util {
         float y = size / 2f - (p.descent() + p.ascent()) / 2f;
         c.drawText(initials(name, freqKHz), size / 2f, y, p);
         return bmp;
+    }
+
+    /** Shows the station logo in an avatar view, or the initials when there is no logo. */
+    static void bindAvatar(Context ctx, TextView v, String name, int freqKHz, int fallbackBg) {
+        Bitmap logo = LogoStore.getFramed(ctx, name);
+        if (logo != null) {
+            v.setText("");
+            v.setBackground(new BitmapDrawable(ctx.getResources(), logo));
+        } else {
+            v.setText(initials(name, freqKHz));
+            v.setBackgroundResource(fallbackBg);
+        }
+    }
+
+    /** Notification artwork: the logo when we have one, otherwise the initials tile. */
+    static Bitmap artwork(Context ctx, String name, int freqKHz) {
+        Bitmap logo = LogoStore.getFramed(ctx, name);
+        return logo != null ? logo : avatarBitmap(ctx, name, freqKHz);
     }
 
     /** 98100 -> "98.1", 98050 -> "98.05". */

@@ -2078,7 +2078,14 @@ public class FMRadioService extends Service
       final String freqText = Fm2Util.formatFreq(freq) + " " + getString(R.string.fm2_mhz);
       final String title = ps.isEmpty() ? getString(R.string.app_name) : ps;
       final String text = rt.isEmpty() ? freqText : freqText + " \u00b7 " + rt;
-      final android.graphics.Bitmap art = Fm2Util.avatarBitmap(context, ps, freq);
+      final android.graphics.Bitmap art = Fm2Util.artwork(context, ps, freq);
+      if (!ps.isEmpty()) {
+         LogoStore.request(context, ps, new Runnable() {
+            public void run() {
+               scheduleNotificationRefresh();
+            }
+         });
+      }
 
       try {
          mSession.setMetadata(new android.media.MediaMetadata.Builder()
