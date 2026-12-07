@@ -121,6 +121,74 @@ final class LogoStore {
         return framed;
     }
 
+    /* ------------------------------------------------------------------ */
+
+    private static final String FREQ_PREFIX = "fq_";
+    private static final long FREQ_TTL_MS = 14L * 24 * 60 * 60 * 1000;
+    /** A name must stay on screen this long before it is worth a network lookup. */
+    private static final long STABLE_MS = 3000;
+    private static String sPendingKey = "";
+
+    /**
+     * Which name to draw the logo for on this frequency. RDS keeps changing the station name
+     * (scrolling text, "FM 90.4", ...), so a logo found once is remembered per frequency and
+     * kept while the live name has no logo of its own. The mapping expires after two weeks
+     * without being confirmed, so a different station on the same frequency (travelling)
+     * does not keep the old logo.
+     */
+    static String resolve(Context ctx, int freqKHz, String livePs, String favName) {
+        final String live = livePs == null ? "" : livePs.trim();
+        final String fav = favName == null ? "" : favName.trim();
+        if (!live.isEmpty() && getFramed(ctx, live) != null) {
+            prefs(ctx).edit().putString(FREQ_PREFIX + freqKHz,
+                    System.currentTimeMillis() + "|" + live).apply();
+            return live;
+        }
+        if (!fav.isEmpty() && getFramed(ctx, fav) != null) {
+            return fav;
+        }
+        String saved = prefs(ctx).getString(FREQ_PREFIX + freqKHz, null);
+        if (saved != null) {
+            int bar = saved.indexOf('|');
+            if (bar > 0) {
+                try {
+                    long when = Long.parseLong(saved.substring(0, bar));
+                    String name = saved.substring(bar + 1);
+                    if (System.currentTimeMillis() - when < FREQ_TTL_MS
+                            && getFramed(ctx, name) != null) {
+                        return name;
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        return live.isEmpty() ? fav : live;
+    }
+
+    /**
+     * Like request(), but only once the name has been stable for a few seconds, so scrolling
+     * RDS text does not trigger a search (and a cached "no logo") for every fragment.
+     */
+    static void requestStable(final Context ctx, final String name, final Runnable onReady) {
+        if (name == null) {
+            return;
+        }
+        final String key = keyOf(name);
+        if (key.length() < 3 || key.equals(sPendingKey) || getFramed(ctx, name) != null) {
+            return;
+        }
+        sPendingKey = key;
+        MAIN.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (key.equals(sPendingKey)) {
+                    sPendingKey = "";   // lets a later refresh retry if this one was skipped
+                    request(ctx, name, onReady);
+                }
+            }
+        }, STABLE_MS);
+    }
+
     /**
      * Looks the logo up in the background if it is not cached. onReady runs on the main thread
      * when a new logo was stored.

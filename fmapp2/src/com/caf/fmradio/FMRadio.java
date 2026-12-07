@@ -1249,6 +1249,7 @@ public class FMRadio extends Activity {
       String ps = on ? currentProgramService() : "";
       String rt = on ? currentRadioText() : "";
       final boolean rdsLive = !ps.isEmpty();   // real RDS data, not the saved favourite name
+      final String livePs = ps;
       /* A favourite saved before the station name arrived gets it from RDS now. */
       if (fav != null && !ps.isEmpty() && ps.length() >= 3
             && (fav.getName() == null || fav.getName().trim().isEmpty())) {
@@ -1294,10 +1295,11 @@ public class FMRadio extends Activity {
          mSignal.setVisibility(View.GONE);
       }
 
-      Fm2Util.bindAvatar(this, mAvatar, ps, freq, R.drawable.fm2_bg_avatar);
-      if (!ps.isEmpty()) {
-         LogoStore.request(getApplicationContext(), ps, mLogoReady);
-      }
+      final String favName = fav != null && fav.getName() != null ? fav.getName().trim() : "";
+      final String logoName = LogoStore.resolve(getApplicationContext(), freq, livePs, favName);
+      Fm2Util.bindAvatar(this, mAvatar, logoName, freq, R.drawable.fm2_bg_avatar);
+      LogoStore.requestStable(getApplicationContext(), livePs, mLogoReady);
+      LogoStore.requestStable(getApplicationContext(), favName, mLogoReady);
       mStationName.setText(ps.isEmpty() ? getString(R.string.fm2_unknown_station) : ps);
       mStationSub.setText(rt.isEmpty() ? getString(R.string.fm2_no_station_info) : rt);
 
