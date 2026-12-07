@@ -122,6 +122,45 @@ final class Fm2Util {
         return logo != null ? logo : avatarBitmap(ctx, name, freqKHz);
     }
 
+    /** Launcher shortcut / deep link that tunes to a frequency. */
+    static final String ACTION_TUNE = "com.caf.fmradio.action.TUNE";
+    static final String EXTRA_TUNE_KHZ = "fm2_tune_khz";
+
+    /** Long-press shortcuts on the app icon for the first favourite stations. */
+    static void publishShortcuts(Context ctx, java.util.List<PresetStation> favs) {
+        try {
+            android.content.pm.ShortcutManager sm =
+                    ctx.getSystemService(android.content.pm.ShortcutManager.class);
+            if (sm == null) {
+                return;
+            }
+            int max = Math.min(sm.getMaxShortcutCountPerActivity(), 4);
+            java.util.List<android.content.pm.ShortcutInfo> list =
+                    new java.util.ArrayList<android.content.pm.ShortcutInfo>();
+            for (int i = 0; i < favs.size() && list.size() < max; i++) {
+                PresetStation s = favs.get(i);
+                int freq = s.getFrequency();
+                String name = s.getName() == null ? "" : s.getName().trim();
+                String mhz = formatFreq(freq) + " MHz";
+                String label = name.isEmpty() ? mhz : name;
+                Intent it = new Intent(ctx, FMRadio.class)
+                        .setAction(ACTION_TUNE)
+                        .putExtra(EXTRA_TUNE_KHZ, freq);
+                list.add(new android.content.pm.ShortcutInfo.Builder(ctx, "fav_" + freq)
+                        .setShortLabel(label)
+                        .setLongLabel(name.isEmpty() ? mhz : name + " · " + mhz)
+                        .setIcon(android.graphics.drawable.Icon.createWithBitmap(
+                                artwork(ctx, name, freq)))
+                        .setIntent(it)
+                        .setRank(i)
+                        .build());
+            }
+            sm.setDynamicShortcuts(list);
+        } catch (RuntimeException e) {
+            Log.w("Fm2Util", "publishShortcuts failed: " + e);
+        }
+    }
+
     /** 98100 -> "98.1", 98050 -> "98.05". */
     static String formatFreq(int kHz) {
         if (kHz % 100 == 0) {

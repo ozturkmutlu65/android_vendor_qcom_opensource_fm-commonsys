@@ -134,6 +134,8 @@ public class FMRadio extends Activity {
    private boolean mMuted = false;
    private boolean mStereo = false;
    private boolean mAntenna = true;
+   /** Frequency requested by a launcher shortcut, applied once the service is bound. */
+   private int mPendingTuneKHz = -1;
    private boolean mShowStationList = false;
    private long mSleepAtElapsed = 0;
 
@@ -159,8 +161,46 @@ public class FMRadio extends Activity {
       setupListeners();
       mDial.setRange(FmSharedPreferences.getLowerLimit(), FmSharedPreferences.getUpperLimit(),
             Math.max(FmSharedPreferences.getFrequencyStepSize(), 50));
+      if (savedInstanceState == null) {
+         handleTuneIntent(getIntent());
+      }
       refreshAll();
       registerFMSettingListener();
+   }
+
+   @Override
+   protected void onNewIntent(Intent intent) {
+      super.onNewIntent(intent);
+      setIntent(intent);
+      handleTuneIntent(intent);
+      if (mService != null) {
+         applyPendingTune();
+      }
+   }
+
+   private void handleTuneIntent(Intent intent) {
+      if (intent == null || !Fm2Util.ACTION_TUNE.equals(intent.getAction())) {
+         return;
+      }
+      int kHz = intent.getIntExtra(Fm2Util.EXTRA_TUNE_KHZ, -1);
+      if (kHz >= FmSharedPreferences.getLowerLimit()
+            && kHz <= FmSharedPreferences.getUpperLimit()) {
+         mPendingTuneKHz = kHz;
+      }
+   }
+
+   private void applyPendingTune() {
+      final int kHz = mPendingTuneKHz;
+      if (kHz < 0) {
+         return;
+      }
+      mPendingTuneKHz = -1;
+      FmSharedPreferences.setTunedFrequency(kHz);
+      if (isFmOn()) {
+         tuneTo(kHz);
+      } else {
+         enableRadio();   // tunes to the frequency stored above
+      }
    }
 
    @Override
@@ -262,7 +302,9 @@ public class FMRadio extends Activity {
             Log.e(LOGTAG, "registerCallbacks failed", e);
          }
          syncFromService();
-         if (!isFmOn()) {
+         if (mPendingTuneKHz >= 0) {
+            applyPendingTune();
+         } else if (!isFmOn()) {
             enableRadio();
          } else {
             refreshAll();
@@ -830,6 +872,7 @@ public class FMRadio extends Activity {
       });
       mFavContainer.addView(add);
       Fm2Util.publishFavCount(getApplicationContext(), favCount());
+      Fm2Util.publishShortcuts(getApplicationContext(), favourites());
    }
 
    private void showFavouriteMenu(View anchor, final PresetStation station) {
