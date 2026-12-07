@@ -110,6 +110,7 @@ public class FMRadio extends Activity {
    private TextView mFreqText;
    private TextView mAvatar;
    private TextView mStationName;
+   private TextView mSignal;
    private TextView mStationSub;
    private FrequencyDialView mDial;
    private ImageButton mPlayButton;
@@ -1061,6 +1062,7 @@ public class FMRadio extends Activity {
       mFreqText = (TextView) findViewById(R.id.fm2_freq);
       mAvatar = (TextView) findViewById(R.id.fm2_avatar);
       mStationName = (TextView) findViewById(R.id.fm2_station_name);
+      mSignal = (TextView) findViewById(R.id.fm2_signal);
       mStationSub = (TextView) findViewById(R.id.fm2_station_sub);
       mDial = (FrequencyDialView) findViewById(R.id.fm2_dial);
       mPlayButton = (ImageButton) findViewById(R.id.fm2_btn_play);
@@ -1281,13 +1283,15 @@ public class FMRadio extends Activity {
       } else if (mMuted) {
          status = getString(R.string.fm2_status_muted);
       } else {
-         status = getString(R.string.fm2_status_playing) + " · ";
+         status = getString(R.string.fm2_status_playing);
          signalBars = signalLevel(rdsLive);
       }
+      mStatus.setText(status);
       if (signalBars > 0) {
-         mStatus.setText(withSignalBars(status, signalBars));
+         mSignal.setText(withSignalBars("", signalBars));
+         mSignal.setVisibility(View.VISIBLE);
       } else {
-         mStatus.setText(status);
+         mSignal.setVisibility(View.GONE);
       }
 
       Fm2Util.bindAvatar(this, mAvatar, ps, freq, R.drawable.fm2_bg_avatar);
