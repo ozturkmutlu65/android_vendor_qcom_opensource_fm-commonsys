@@ -24,8 +24,6 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.util.HashSet;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -210,23 +208,30 @@ final class LogoStore {
 
     private static boolean lookup(Context ctx, String name, String key) throws Exception {
         String country = Locale.getDefault().getCountry();
-        Bitmap bmp = fetchLogo(name, key, country);
-        if (bmp == null && !country.isEmpty()) {
-            bmp = fetchLogo(name, key, "");   // not found locally, try worldwide
+        String best = findFavicon(name, key, country);
+        if (best == null && !country.isEmpty()) {
+            best = findFavicon(name, key, "");   // not found locally, try worldwide
         }
-        if (bmp == null) {
+        if (best == null) {
             // Weak signal often garbles the RDS name ("SLOW  RK" for "SLOWTURK"). Search by
             // the longest readable word and let the fuzzy matcher pick the right station.
             String word = longestWord(name);
             if (word != null && !word.equalsIgnoreCase(name.trim())) {
-                bmp = fetchLogo(word, key, country);
-                if (bmp == null && !country.isEmpty()) {
-                    bmp = fetchLogo(word, key, "");
+                best = findFavicon(word, key, country);
+                if (best == null && !country.isEmpty()) {
+                    best = findFavicon(word, key, "");
                 }
             }
         }
+        if (best == null) {
+            Log.i(TAG, "no matching station with a logo for '" + name + "'");
+            return false;
+        }
+        Log.i(TAG, "best favicon for '" + name + "': " + best);
+
+        Bitmap bmp = downloadBitmap(best);
         if (bmp == null) {
-            Log.i(TAG, "no usable logo found for '" + name + "'");
+            Log.i(TAG, "favicon could not be decoded: " + best);
             return false;
         }
         Bitmap square = Bitmap.createScaledBitmap(bmp, LOGO_SIZE, LOGO_SIZE, true);
@@ -275,25 +280,7 @@ final class LogoStore {
         return j == key.length();
     }
 
-    /** Searches radio-browser and downloads the first usable icon of the best-matching station. */
-    private static Bitmap fetchLogo(String name, String key, String country) throws Exception {
-        for (String url : findIcons(name, key, country)) {
-            Bitmap bmp = downloadBitmap(url);
-            if (bmp != null) {
-                Log.i(TAG, "logo for '" + name + "' loaded from " + url);
-                return bmp;
-            }
-            Log.i(TAG, "icon not usable: " + url);
-        }
-        return null;
-    }
-
-    /**
-     * Icon URLs of the station whose name matches best: its favicon first, then the standard
-     * icon locations of its website (many stations have no favicon set in the directory).
-     */
-    private static List<String> findIcons(String name, String key, String country)
-            throws Exception {
+    private static String findFavicon(String name, String key, String country) throws Exception {
         String query = "/json/stations/search?name=" + URLEncoder.encode(name, "UTF-8")
                 + (country.isEmpty() ? "" : "&countrycode=" + country)
                 + "&hidebroken=true&order=votes&reverse=true&limit=15";
@@ -315,13 +302,14 @@ final class LogoStore {
 
         JSONArray arr = new JSONArray(json);
         Log.i(TAG, "search '" + name + "' country='" + country + "' -> " + arr.length() + " results");
-        JSONObject best = null;
+        String best = null;
         int bestScore = 0;
-        boolean bestHasIcon = false;
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.getJSONObject(i);
             String favicon = o.optString("favicon", "").trim();
-            String homepage = o.optString("homepage", "").trim();
+            if (favicon.isEmpty()) {
+                continue;
+            }
             String candidate = keyOf(o.optString("name", ""));
             int score = 0;
             if (candidate.equals(key)) {
@@ -333,38 +321,15 @@ final class LogoStore {
             } else if (isFuzzyMatch(key, candidate)) {
                 score = 1;
             }
-            Log.i(TAG, "  result '" + o.optString("name", "") + "' score=" + score
-                    + " favicon=" + !favicon.isEmpty() + " homepage=" + !homepage.isEmpty());
-            boolean hasIcon = !favicon.isEmpty() || !homepage.isEmpty();
-            if (score > bestScore || (score == bestScore && score > 0 && !bestHasIcon && hasIcon)) {
+            if (score > bestScore) {
                 bestScore = score;
-                best = o;
-                bestHasIcon = hasIcon;
-            }
-        }
-        List<String> out = new ArrayList<String>();
-        if (best == null) {
-            return out;
-        }
-        String favicon = best.optString("favicon", "").trim();
-        if (!favicon.isEmpty()) {
-            out.add(favicon);
-        }
-        String homepage = best.optString("homepage", "").trim();
-        if (!homepage.isEmpty()) {
-            try {
-                if (!homepage.contains("://")) {
-                    homepage = "https://" + homepage;
+                best = favicon;
+                if (score == 4) {
+                    break;
                 }
-                URL u = new URL(homepage);
-                String origin = "https://" + u.getHost();
-                out.add(origin + "/apple-touch-icon.png");
-                out.add(origin + "/favicon.ico");
-            } catch (IOException ignored) {
-                // malformed homepage, nothing to derive
             }
         }
-        return out;
+        return best;
     }
 
     private static HttpURLConnection open(String url) throws IOException {
