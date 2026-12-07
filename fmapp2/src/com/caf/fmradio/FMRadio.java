@@ -1210,6 +1210,33 @@ public class FMRadio extends Activity {
       }
    }
 
+   /**
+    * Estimated reception level 1..3. The FM library cannot report a real signal strength, so
+    * this is derived from what the chip does deliver: a stereo pilot and live RDS data both
+    * need a clean signal. When the user forced mono in Settings the stereo flag says nothing.
+    */
+   private int signalLevel(boolean rdsLive) {
+      boolean stereoAllowed = FmSharedPreferences.getAudioOutputMode();
+      int level = 1;
+      if (rdsLive) {
+         level++;
+      }
+      if (stereoAllowed && mStereo) {
+         level++;
+      }
+      return Math.min(level, 3);
+   }
+
+   /** "Playing · ▂▄▆" with the bars above the level dimmed. */
+   private CharSequence withSignalBars(String prefix, int level) {
+      final String bars = "\u2582\u2584\u2586";
+      android.text.SpannableString out = new android.text.SpannableString(prefix + bars);
+      int start = prefix.length();
+      out.setSpan(new android.text.style.ForegroundColorSpan(getColor(R.color.fm2_outline_variant)),
+            start + level, start + bars.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+      return out;
+   }
+
    private void refreshAll() {
       if (mStatus == null) {
          return;
@@ -1219,6 +1246,7 @@ public class FMRadio extends Activity {
       final PresetStation fav = favouriteAt(freq);
       String ps = on ? currentProgramService() : "";
       String rt = on ? currentRadioText() : "";
+      final boolean rdsLive = !ps.isEmpty();   // real RDS data, not the saved favourite name
       /* A favourite saved before the station name arrived gets it from RDS now. */
       if (fav != null && !ps.isEmpty() && ps.length() >= 3
             && (fav.getName() == null || fav.getName().trim().isEmpty())) {
@@ -1238,6 +1266,7 @@ public class FMRadio extends Activity {
 
       /* status line */
       String status;
+      int signalBars = 0;   // 0 = not playing, no bars
       if (mService == null || mBusy && !on) {
          status = getString(R.string.fm2_status_connecting);
       } else if (!on) {
@@ -1252,10 +1281,14 @@ public class FMRadio extends Activity {
       } else if (mMuted) {
          status = getString(R.string.fm2_status_muted);
       } else {
-         status = getString(R.string.fm2_status_playing) + " · "
-               + getString(mStereo ? R.string.fm2_stereo : R.string.fm2_mono);
+         status = getString(R.string.fm2_status_playing) + " · ";
+         signalBars = signalLevel(rdsLive);
       }
-      mStatus.setText(status);
+      if (signalBars > 0) {
+         mStatus.setText(withSignalBars(status, signalBars));
+      } else {
+         mStatus.setText(status);
+      }
 
       Fm2Util.bindAvatar(this, mAvatar, ps, freq, R.drawable.fm2_bg_avatar);
       if (!ps.isEmpty()) {
