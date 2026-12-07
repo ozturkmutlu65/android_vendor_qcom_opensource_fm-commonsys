@@ -805,10 +805,16 @@ public class FMRadio extends Activity {
       TextView addAvatar = (TextView) add.findViewById(R.id.fm2_fav_avatar);
       addAvatar.setText("+");
       addAvatar.setBackgroundResource(R.drawable.fm2_bg_add_dashed);
-      ((TextView) add.findViewById(R.id.fm2_fav_label)).setText(R.string.fm2_stations);
+      ((TextView) add.findViewById(R.id.fm2_fav_label)).setText(R.string.fm2_fav_add_label);
       add.setOnClickListener(new View.OnClickListener() {
          public void onClick(View v) {
-            startActivity(new Intent(FMRadio.this, StationListActivity.class));
+            // Save the station that is playing right now; the full list stays in the menu.
+            if (favouriteAt(FmSharedPreferences.getTunedFrequency()) != null) {
+               Toast.makeText(FMRadio.this, R.string.fm2_fav_exists,
+                     Toast.LENGTH_SHORT).show();
+            } else {
+               toggleFavourite();
+            }
          }
       });
       mFavContainer.addView(add);

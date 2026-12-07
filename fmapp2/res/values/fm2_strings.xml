@@ -30,6 +30,8 @@
     <string name="fm2_favourites">Favourites</string>
     <string name="fm2_stations">Stations</string>
     <string name="fm2_fav_added">Saved to favourites</string>
+    <string name="fm2_fav_add_label">Add</string>
+    <string name="fm2_fav_exists">Already in favourites</string>
     <string name="fm2_fav_removed">Removed from favourites</string>
     <string name="fm2_fav_none">No favourites yet</string>
     <string name="fm2_fav_rename">Rename</string>

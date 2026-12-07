@@ -27,6 +27,8 @@
     <string name="fm2_favourites">Favoriler</string>
     <string name="fm2_stations">İstasyonlar</string>
     <string name="fm2_fav_added">Favorilere eklendi</string>
+    <string name="fm2_fav_add_label">Ekle</string>
+    <string name="fm2_fav_exists">Zaten favorilerde</string>
     <string name="fm2_fav_removed">Favorilerden çıkarıldı</string>
     <string name="fm2_fav_none">Henüz favori yok</string>
     <string name="fm2_fav_rename">Yeniden adlandır</string>
