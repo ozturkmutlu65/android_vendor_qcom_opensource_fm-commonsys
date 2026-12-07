@@ -81,4 +81,8 @@
     <string name="fm2_set_section_look">Görünüm</string>
     <string name="fm2_set_logos_title">Radyo logoları</string>
     <string name="fm2_set_logos_summary">Logoları istasyon adına göre internetten bul</string>
+    <string name="fm2_freq_enter_title">Frekans gir</string>
+    <string name="fm2_freq_enter_hint">örn. 89.4</string>
+    <string name="fm2_freq_enter_range">Geçerli aralık: %1$s – %2$s MHz</string>
+    <string name="fm2_freq_enter_go">Ayarla</string>
 </resources>

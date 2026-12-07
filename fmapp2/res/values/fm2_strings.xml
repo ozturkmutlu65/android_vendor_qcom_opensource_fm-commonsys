@@ -89,4 +89,8 @@
     <string name="fm2_set_section_look">Appearance</string>
     <string name="fm2_set_logos_title">Station logos</string>
     <string name="fm2_set_logos_summary">Look up logos on the internet by station name</string>
+    <string name="fm2_freq_enter_title">Enter frequency</string>
+    <string name="fm2_freq_enter_hint">e.g. 89.4</string>
+    <string name="fm2_freq_enter_range">Valid range: %1$s – %2$s MHz</string>
+    <string name="fm2_freq_enter_go">Tune</string>
 </resources>

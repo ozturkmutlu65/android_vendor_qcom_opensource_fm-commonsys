@@ -902,6 +902,79 @@ public class FMRadio extends Activity {
             .show();
    }
 
+   /** Lets the user type a frequency in MHz instead of dragging the dial. */
+   private void showFrequencyDialog() {
+      final int lower = FmSharedPreferences.getLowerLimit();
+      final int upper = FmSharedPreferences.getUpperLimit();
+      final EditText input = new EditText(this);
+      input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+            | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+      input.setHint(R.string.fm2_freq_enter_hint);
+      input.setSingleLine(true);
+      input.setText(Fm2Util.formatFreq(FmSharedPreferences.getTunedFrequency()));
+      input.selectAll();
+      final AlertDialog dialog = new AlertDialog.Builder(this, R.style.FM2Dialog)
+            .setTitle(R.string.fm2_freq_enter_title)
+            .setMessage(getString(R.string.fm2_freq_enter_range,
+                  Fm2Util.formatFreq(lower), Fm2Util.formatFreq(upper)))
+            .setView(input)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.fm2_freq_enter_go, null)
+            .create();
+      dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+         public void onShow(DialogInterface d) {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(
+                  new View.OnClickListener() {
+               public void onClick(View v) {
+                  int kHz = parseFrequency(input.getText().toString(), lower, upper);
+                  if (kHz < 0) {
+                     input.setError(getString(R.string.fm2_freq_enter_range,
+                           Fm2Util.formatFreq(lower), Fm2Util.formatFreq(upper)));
+                     return;
+                  }
+                  dialog.dismiss();
+                  applyFrequency(kHz);
+               }
+            });
+            input.requestFocus();
+            dialog.getWindow().setSoftInputMode(
+                  android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+         }
+      });
+      dialog.show();
+   }
+
+   /** "89.4", "89,4", "89" or "894" (-> 89.4) to kHz snapped to the channel step, or -1. */
+   private static int parseFrequency(String text, int lower, int upper) {
+      String t = text.trim().replace(',', '.');
+      if (t.isEmpty()) {
+         return -1;
+      }
+      double mhz;
+      try {
+         mhz = Double.parseDouble(t);
+      } catch (NumberFormatException e) {
+         return -1;
+      }
+      if (!t.contains(".") && mhz >= 1000) {
+         mhz = mhz / 10.0;   // "894" typed without a dot
+      }
+      int kHz = (int) Math.round(mhz * 1000.0);
+      int step = Math.max(1, FmSharedPreferences.getFrequencyStepSize());
+      kHz = lower + Math.round((kHz - lower) / (float) step) * step;
+      return kHz < lower || kHz > upper ? -1 : kHz;
+   }
+
+   private void applyFrequency(int kHz) {
+      if (isFmOn()) {
+         tuneTo(kHz);
+      } else {
+         FmSharedPreferences.setTunedFrequency(kHz);
+         mPrefs.Save();
+         refreshAll();
+      }
+   }
+
    private void startSleepTimer(int minutes) {
       if (mService == null) {
          return;
@@ -1013,6 +1086,11 @@ public class FMRadio extends Activity {
       findViewById(R.id.fm2_btn_more).setOnClickListener(new View.OnClickListener() {
          public void onClick(View v) {
             showOverflow(v);
+         }
+      });
+      mFreqText.setOnClickListener(new View.OnClickListener() {
+         public void onClick(View v) {
+            showFrequencyDialog();
          }
       });
       mDial.setListener(new FrequencyDialView.Listener() {
