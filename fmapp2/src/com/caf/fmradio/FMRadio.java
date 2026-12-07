@@ -1216,6 +1216,13 @@ public class FMRadio extends Activity {
       final PresetStation fav = favouriteAt(freq);
       String ps = on ? currentProgramService() : "";
       String rt = on ? currentRadioText() : "";
+      /* A favourite saved before the station name arrived gets it from RDS now. */
+      if (fav != null && !ps.isEmpty() && ps.length() >= 3
+            && (fav.getName() == null || fav.getName().trim().isEmpty())) {
+         fav.setName(ps);
+         mPrefs.Save();
+         mFavBuiltFor = Integer.MIN_VALUE;   // redraw the favourite chips with the new name
+      }
       if (ps.isEmpty() && fav != null && fav.getName() != null) {
          ps = fav.getName().trim();
       }
