@@ -715,7 +715,10 @@ public class FMRadio extends Activity {
          return;
       }
       try {
-         mService.enableSpeaker(!mService.isSpeakerEnabled());
+         final boolean toSpeaker = !mService.isSpeakerEnabled();
+         mService.enableSpeaker(toSpeaker);
+         Toast.makeText(this, toSpeaker ? R.string.fm2_route_speaker_on
+               : R.string.fm2_route_headset_on, Toast.LENGTH_SHORT).show();
       } catch (RemoteException e) {
          Log.e(LOGTAG, "enableSpeaker failed", e);
       }
@@ -1275,6 +1278,8 @@ public class FMRadio extends Activity {
       final boolean speaker = on && isSpeakerOn();
       mRouteIcon.setImageResource(speaker ? R.drawable.fm2_ic_speaker : R.drawable.fm2_ic_headphones);
       mRouteText.setText(speaker ? R.string.fm2_speaker : R.string.fm2_headset);
+      mRouteButton.setBackgroundResource(speaker
+            ? R.drawable.fm2_bg_outline_btn_active : R.drawable.fm2_bg_outline_btn);
 
       /* record */
       mRecordIcon.setImageResource(mRecording ? R.drawable.fm2_ic_stop : R.drawable.fm2_ic_record);

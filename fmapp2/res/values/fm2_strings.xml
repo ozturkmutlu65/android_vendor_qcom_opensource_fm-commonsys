@@ -93,4 +93,6 @@
     <string name="fm2_freq_enter_hint">e.g. 89.4</string>
     <string name="fm2_freq_enter_range">Valid range: %1$s – %2$s MHz</string>
     <string name="fm2_freq_enter_go">Tune</string>
+    <string name="fm2_route_speaker_on">Playing through the speaker</string>
+    <string name="fm2_route_headset_on">Playing through the headset</string>
 </resources>
