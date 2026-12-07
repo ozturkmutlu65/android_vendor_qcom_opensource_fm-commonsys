@@ -2080,7 +2080,7 @@ public class FMRadioService extends Service
       final String text = rt.isEmpty() ? freqText : freqText + " \u00b7 " + rt;
       final String logoName = LogoStore.resolve(context, freq, ps, "");
       final android.graphics.Bitmap art = Fm2Util.artwork(context, logoName, freq);
-      LogoStore.requestStable(context, ps, new Runnable() {
+      LogoStore.requestFor(context, freq, ps, "", new Runnable() {
          public void run() {
             scheduleNotificationRefresh();
          }

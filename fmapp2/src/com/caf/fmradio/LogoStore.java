@@ -137,6 +137,10 @@ final class LogoStore {
      * does not keep the old logo.
      */
     static String resolve(Context ctx, int freqKHz, String livePs, String favName) {
+        final String forced = getLogoName(ctx, freqKHz);
+        if (!forced.isEmpty()) {
+            return forced;
+        }
         final String live = livePs == null ? "" : livePs.trim();
         final String fav = favName == null ? "" : favName.trim();
         if (!live.isEmpty() && getFramed(ctx, live) != null) {
@@ -163,6 +167,42 @@ final class LogoStore {
             }
         }
         return live.isEmpty() ? fav : live;
+    }
+
+    private static final String LOGO_NAME_PREFIX = "lname_";
+
+    /** Name the user chose for the logo search on this frequency; empty if none. */
+    static String getLogoName(Context ctx, int freqKHz) {
+        return prefs(ctx).getString(LOGO_NAME_PREFIX + freqKHz, "").trim();
+    }
+
+    /** Fixes the logo search name for a frequency (empty clears it) and retries the lookup. */
+    static void setLogoName(Context ctx, int freqKHz, String name) {
+        final String n = name == null ? "" : name.trim();
+        SharedPreferences.Editor ed = prefs(ctx).edit();
+        if (n.isEmpty()) {
+            ed.remove(LOGO_NAME_PREFIX + freqKHz);
+        } else {
+            ed.putString(LOGO_NAME_PREFIX + freqKHz, n);
+            ed.remove(MISS_PREFIX + keyOf(n));   // an earlier "not found" must not block this
+        }
+        ed.apply();
+        sNetworkDownUntil = 0;
+    }
+
+    /**
+     * Starts the lookup that belongs to what is on screen: the name the user fixed for this
+     * frequency right away, otherwise the live and the saved names once they have settled.
+     */
+    static void requestFor(Context ctx, int freqKHz, String livePs, String favName,
+            Runnable onReady) {
+        final String forced = getLogoName(ctx, freqKHz);
+        if (!forced.isEmpty()) {
+            request(ctx, forced, onReady);
+            return;
+        }
+        requestStable(ctx, livePs, onReady);
+        requestStable(ctx, favName, onReady);
     }
 
     /**

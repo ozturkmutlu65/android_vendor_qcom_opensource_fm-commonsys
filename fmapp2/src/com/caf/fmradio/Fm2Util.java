@@ -150,7 +150,7 @@ final class Fm2Util {
                         .setShortLabel(label)
                         .setLongLabel(name.isEmpty() ? mhz : name + " · " + mhz)
                         .setIcon(android.graphics.drawable.Icon.createWithBitmap(
-                                artwork(ctx, name, freq)))
+                                artwork(ctx, LogoStore.resolve(ctx, freq, "", name), freq)))
                         .setIntent(it)
                         .setRank(i)
                         .build());

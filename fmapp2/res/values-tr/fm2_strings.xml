@@ -32,6 +32,9 @@
     <string name="fm2_fav_removed">Favorilerden çıkarıldı</string>
     <string name="fm2_fav_none">Henüz favori yok</string>
     <string name="fm2_fav_rename">Yeniden adlandır</string>
+    <string name="fm2_fav_logo_name">Logo adı</string>
+    <string name="fm2_logo_name_title">Logo arama adı</string>
+    <string name="fm2_logo_name_hint">örn. Slow Türk (radyonun bilinen adı)</string>
     <string name="fm2_fav_remove">Kaldır</string>
     <string name="fm2_rename_title">İstasyonu yeniden adlandır</string>
 

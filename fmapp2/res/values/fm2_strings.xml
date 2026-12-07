@@ -35,6 +35,9 @@
     <string name="fm2_fav_removed">Removed from favourites</string>
     <string name="fm2_fav_none">No favourites yet</string>
     <string name="fm2_fav_rename">Rename</string>
+    <string name="fm2_fav_logo_name">Logo name</string>
+    <string name="fm2_logo_name_title">Logo search name</string>
+    <string name="fm2_logo_name_hint">e.g. Slow Türk (the usual name of the station)</string>
     <string name="fm2_fav_remove">Remove</string>
     <string name="fm2_rename_title">Rename station</string>
 

@@ -836,12 +836,14 @@ public class FMRadio extends Activity {
          View item = inflater.inflate(R.layout.fm2_item_favorite, mFavContainer, false);
          TextView avatar = (TextView) item.findViewById(R.id.fm2_fav_avatar);
          TextView label = (TextView) item.findViewById(R.id.fm2_fav_label);
-         Fm2Util.bindAvatar(this, avatar, s.getName(), s.getFrequency(),
+         final String chipName = s.getName() == null ? "" : s.getName().trim();
+         Fm2Util.bindAvatar(this, avatar,
+               LogoStore.resolve(getApplicationContext(), s.getFrequency(), "", chipName),
+               s.getFrequency(),
                s.getFrequency() == cur
                      ? R.drawable.fm2_bg_avatar_selected : R.drawable.fm2_bg_avatar);
-         if (s.getName() != null && !s.getName().trim().isEmpty()) {
-            LogoStore.request(getApplicationContext(), s.getName(), mLogoReady);
-         }
+         LogoStore.requestFor(getApplicationContext(), s.getFrequency(), "", chipName,
+               mLogoReady);
          String n = s.getName();
          label.setText(n == null || n.trim().isEmpty()
                ? Fm2Util.formatFreq(s.getFrequency()) : n.trim());
@@ -882,11 +884,14 @@ public class FMRadio extends Activity {
    private void showFavouriteMenu(View anchor, final PresetStation station) {
       PopupMenu pm = new PopupMenu(this, anchor);
       pm.getMenu().add(0, 1, 0, R.string.fm2_fav_rename);
-      pm.getMenu().add(0, 2, 1, R.string.fm2_fav_remove);
+      pm.getMenu().add(0, 3, 1, R.string.fm2_fav_logo_name);
+      pm.getMenu().add(0, 2, 2, R.string.fm2_fav_remove);
       pm.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
          public boolean onMenuItemClick(MenuItem item) {
             if (item.getItemId() == 1) {
                renameFavourite(station);
+            } else if (item.getItemId() == 3) {
+               editLogoName(station);
             } else {
                FmSharedPreferences.removeStation(
                      FmSharedPreferences.getCurrentListIndex(), station);
@@ -898,6 +903,28 @@ public class FMRadio extends Activity {
          }
       });
       pm.show();
+   }
+
+   /** Lets the user say which station name the logo search should use for this frequency. */
+   private void editLogoName(final PresetStation station) {
+      final int freq = station.getFrequency();
+      final EditText input = new EditText(this);
+      input.setSingleLine(true);
+      input.setHint(R.string.fm2_logo_name_hint);
+      input.setText(LogoStore.getLogoName(this, freq));
+      new AlertDialog.Builder(this, R.style.FM2Dialog)
+            .setTitle(R.string.fm2_logo_name_title)
+            .setView(input)
+            .setNegativeButton(R.string.fm2_cancel, null)
+            .setPositiveButton(R.string.fm2_ok, new DialogInterface.OnClickListener() {
+               public void onClick(DialogInterface d, int w) {
+                  LogoStore.setLogoName(getApplicationContext(), freq,
+                        input.getText().toString());
+                  mFavBuiltFor = Integer.MIN_VALUE;
+                  refreshAll();
+               }
+            })
+            .show();
    }
 
    private void renameFavourite(final PresetStation station) {
@@ -1298,8 +1325,7 @@ public class FMRadio extends Activity {
       final String favName = fav != null && fav.getName() != null ? fav.getName().trim() : "";
       final String logoName = LogoStore.resolve(getApplicationContext(), freq, livePs, favName);
       Fm2Util.bindAvatar(this, mAvatar, logoName, freq, R.drawable.fm2_bg_avatar);
-      LogoStore.requestStable(getApplicationContext(), livePs, mLogoReady);
-      LogoStore.requestStable(getApplicationContext(), favName, mLogoReady);
+      LogoStore.requestFor(getApplicationContext(), freq, livePs, favName, mLogoReady);
       mStationName.setText(ps.isEmpty() ? getString(R.string.fm2_unknown_station) : ps);
       mStationSub.setText(rt.isEmpty() ? getString(R.string.fm2_no_station_info) : rt);
 
