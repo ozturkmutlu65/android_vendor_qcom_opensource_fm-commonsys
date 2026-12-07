@@ -38,9 +38,11 @@ final class LogoStore {
     private static final String TAG = "FM2Logo";
     private static final String PREFS = "fm2_logo";
     private static final String KEY_ENABLED = "auto_logos";
-    private static final String MISS_PREFIX = "miss_";
-    private static final long MISS_TTL_MS = 7L * 24 * 60 * 60 * 1000;
-    private static final long NETWORK_BACKOFF_MS = 5L * 60 * 1000;
+    private static final java.util.Set<String> SKIP_LOGGED =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+    private static final String MISS_PREFIX = "miss2_";   // v2: older "miss_" entries were written on network errors
+    private static final long MISS_TTL_MS = 24L * 60 * 60 * 1000;
+    private static final long NETWORK_BACKOFF_MS = 2L * 60 * 1000;
     private static final int LOGO_SIZE = 256;
     private static final int MAX_DOWNLOAD = 2 * 1024 * 1024;
     private static final String[] SERVERS = {
@@ -141,11 +143,15 @@ final class LogoStore {
         final long now = System.currentTimeMillis();
         long miss = prefs(app).getLong(MISS_PREFIX + key, 0);
         if (miss != 0 && now - miss < MISS_TTL_MS) {
-            Log.i(TAG, "request skipped: recent miss for '" + trimmed + "'");
+            if (SKIP_LOGGED.add(key)) {
+                Log.i(TAG, "request skipped: recent miss for '" + trimmed + "'");
+            }
             return;
         }
         if (now < sNetworkDownUntil) {
-            Log.i(TAG, "request skipped: network backoff for '" + trimmed + "'");
+            if (SKIP_LOGGED.add("net:" + key)) {
+                Log.i(TAG, "request skipped: network backoff for '" + trimmed + "'");
+            }
             return;
         }
         Log.i(TAG, "looking up logo for '" + trimmed + "'");
@@ -166,8 +172,15 @@ final class LogoStore {
                                 System.currentTimeMillis()).apply();
                     }
                 } catch (IOException e) {
-                    Log.w(TAG, "logo lookup failed: " + e);
+                    Log.w(TAG, "logo lookup failed (network): " + e);
                     sNetworkDownUntil = System.currentTimeMillis() + NETWORK_BACKOFF_MS;
+                    SKIP_LOGGED.remove("net:" + key);
+                } catch (SecurityException e) {
+                    // EACCES from getaddrinfo: the app has no network access right now
+                    // (background restriction etc.). Not a "no logo" result, retry later.
+                    Log.w(TAG, "logo lookup blocked (no network access): " + e);
+                    sNetworkDownUntil = System.currentTimeMillis() + NETWORK_BACKOFF_MS;
+                    SKIP_LOGGED.remove("net:" + key);
                 } catch (Exception e) {
                     Log.w(TAG, "logo lookup error", e);
                     prefs(app).edit().putLong(MISS_PREFIX + key,
