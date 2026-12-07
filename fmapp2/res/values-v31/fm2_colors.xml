@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Material You: on Android 12+ the FM2 palette follows the system dynamic colors
+  (wallpaper based). The dark scheme tone mapping follows the M3 dynamic color roles.
+  Older releases keep the static palette in values/fm2_colors.xml.
+-->
+<resources>
+    <color name="fm2_background">@android:color/system_neutral1_900</color>
+    <color name="fm2_surface">@android:color/system_neutral1_900</color>
+    <color name="fm2_surface_container">@android:color/system_neutral1_800</color>
+    <color name="fm2_surface_high">@android:color/system_neutral2_700</color>
+    <color name="fm2_widget_bg">@android:color/system_neutral1_800</color>
+    <color name="fm2_on_surface">@android:color/system_neutral1_100</color>
+    <color name="fm2_on_surface_variant">@android:color/system_neutral2_200</color>
+    <color name="fm2_outline">@android:color/system_neutral2_400</color>
+    <color name="fm2_outline_variant">@android:color/system_neutral2_700</color>
+    <color name="fm2_primary">@android:color/system_accent1_200</color>
+    <color name="fm2_on_primary">@android:color/system_accent1_800</color>
+    <color name="fm2_blob">@android:color/system_accent1_700</color>
+    <color name="fm2_blob_off">@android:color/system_accent2_800</color>
+    <color name="fm2_on_blob">@android:color/system_accent1_100</color>
+    <color name="fm2_secondary_container">@android:color/system_accent2_700</color>
+    <color name="fm2_on_secondary_container">@android:color/system_accent2_100</color>
+    <color name="fm2_tertiary_container">@android:color/system_accent3_700</color>
+    <color name="fm2_on_tertiary_container">@android:color/system_accent3_100</color>
+    <color name="fm2_tick">@android:color/system_neutral2_400</color>
+</resources>
