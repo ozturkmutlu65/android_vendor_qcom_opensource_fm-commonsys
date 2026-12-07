@@ -78,10 +78,7 @@ final class LogoStore {
         if (name == null) {
             return "";
         }
-        String k = name.toLowerCase(Locale.ROOT)
-                .replace('ı', 'i').replace('ü', 'u').replace('ö', 'o')
-                .replace('ç', 'c').replace('ş', 's').replace('ğ', 'g')
-                .replaceAll("[^\\p{L}\\p{N}]", "");
+        String k = name.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
         return k.length() > 40 ? k.substring(0, 40) : k;
     }
 
@@ -213,17 +210,6 @@ final class LogoStore {
             best = findFavicon(name, key, "");   // not found locally, try worldwide
         }
         if (best == null) {
-            // Weak signal often garbles the RDS name ("SLOW  RK" for "SLOWTURK"). Search by
-            // the longest readable word and let the fuzzy matcher pick the right station.
-            String word = longestWord(name);
-            if (word != null && !word.equalsIgnoreCase(name.trim())) {
-                best = findFavicon(word, key, country);
-                if (best == null && !country.isEmpty()) {
-                    best = findFavicon(word, key, "");
-                }
-            }
-        }
-        if (best == null) {
             Log.i(TAG, "no matching station with a logo for '" + name + "'");
             return false;
         }
@@ -248,36 +234,6 @@ final class LogoStore {
         MEMORY.put(key, square);
         FRAMED.remove(key);
         return true;
-    }
-
-    /** Longest run of letters/digits with at least 3 characters, or null. */
-    private static String longestWord(String name) {
-        String best = null;
-        for (String w : name.trim().split("[^\\p{L}\\p{N}]+")) {
-            if (w.length() >= 3 && (best == null || w.length() > best.length())) {
-                best = w;
-            }
-        }
-        return best;
-    }
-
-    /**
-     * True when the (possibly garbled) key is an in-order subsequence of the candidate, shares
-     * its first three letters and covers most of it: "slowrk" matches "slowturk".
-     */
-    private static boolean isFuzzyMatch(String key, String candidate) {
-        if (key.length() < 5 || candidate.length() < key.length()
-                || key.length() * 10 < candidate.length() * 6
-                || !candidate.startsWith(key.substring(0, 3))) {
-            return false;
-        }
-        int j = 0;
-        for (int i = 0; i < candidate.length() && j < key.length(); i++) {
-            if (candidate.charAt(i) == key.charAt(j)) {
-                j++;
-            }
-        }
-        return j == key.length();
     }
 
     private static String findFavicon(String name, String key, String country) throws Exception {
@@ -313,18 +269,16 @@ final class LogoStore {
             String candidate = keyOf(o.optString("name", ""));
             int score = 0;
             if (candidate.equals(key)) {
-                score = 4;
-            } else if (candidate.startsWith(key)) {
                 score = 3;
-            } else if (candidate.contains(key)) {
+            } else if (candidate.startsWith(key)) {
                 score = 2;
-            } else if (isFuzzyMatch(key, candidate)) {
+            } else if (candidate.contains(key)) {
                 score = 1;
             }
             if (score > bestScore) {
                 bestScore = score;
                 best = favicon;
-                if (score == 4) {
+                if (score == 3) {
                     break;
                 }
             }
