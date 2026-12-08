@@ -156,6 +156,29 @@ public class FMRadioService extends Service
    private boolean mSpeakerPhoneOn = false;
    /** FM audio goes to a Bluetooth (A2DP) output; the wired headset stays the antenna. */
    private boolean mBluetoothRoute = false;
+   /** Leaves the Bluetooth route when the Bluetooth output goes away (switched off, out of range). */
+   private final android.media.AudioDeviceCallback mBluetoothCallback =
+         new android.media.AudioDeviceCallback() {
+      @Override
+      public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) {
+         if (!mBluetoothRoute) {
+            return;
+         }
+         for (AudioDeviceInfo d : removed) {
+            if (d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
+               Log.d(LOGTAG, "Bluetooth output removed, back to the headset");
+               mHandler.post(new Runnable() {
+                  public void run() {
+                     if (mBluetoothRoute && !isBluetoothAvailable()) {
+                        enableBluetoothRoute(false);
+                     }
+                  }
+               });
+               return;
+            }
+         }
+      }
+   };
    private int mCallStatus = 0;
    private BroadcastReceiver mScreenOnOffReceiver = null;
    final Handler mHandler = new Handler();
@@ -3082,6 +3105,8 @@ public class FMRadioService extends Service
                configureFMDeviceLoopback(false);   // switch the hardware loopback off
             }
             mBluetoothRoute = true;
+            ((AudioManager) getSystemService(Context.AUDIO_SERVICE))
+                  .registerAudioDeviceCallback(mBluetoothCallback, mHandler);
             enableSlimbus(DISABLE_SLIMBUS_DATA_PORT);
             startApplicationLoopBack(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP);
             enableSlimbus(ENABLE_SLIMBUS_DATA_PORT);
@@ -3090,6 +3115,8 @@ public class FMRadioService extends Service
             }
          } else {
             mBluetoothRoute = false;
+            ((AudioManager) getSystemService(Context.AUDIO_SERVICE))
+                  .unregisterAudioDeviceCallback(mBluetoothCallback);
             mAudioDevice = AudioDeviceInfo.TYPE_WIRED_HEADPHONES;
             if (mUseAudioSession) {
                enableSlimbus(DISABLE_SLIMBUS_DATA_PORT);

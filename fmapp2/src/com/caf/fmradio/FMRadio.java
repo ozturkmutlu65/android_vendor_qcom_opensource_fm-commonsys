@@ -221,7 +221,23 @@ public class FMRadio extends Activity {
       }
       mHandler.removeCallbacks(mTicker);
       mHandler.post(mTicker);
+      ((AudioManager) getSystemService(Context.AUDIO_SERVICE))
+            .registerAudioDeviceCallback(mDeviceCallback, mHandler);
    }
+
+   /** A Bluetooth / wired audio device came or went: the route button may need a new state. */
+   private final android.media.AudioDeviceCallback mDeviceCallback =
+         new android.media.AudioDeviceCallback() {
+      @Override
+      public void onAudioDevicesAdded(android.media.AudioDeviceInfo[] added) {
+         mHandler.postDelayed(mRefresh, 600);
+      }
+
+      @Override
+      public void onAudioDevicesRemoved(android.media.AudioDeviceInfo[] removed) {
+         mHandler.postDelayed(mRefresh, 600);   // after the service has left the Bluetooth route
+      }
+   };
 
    @Override
    public void onResume() {
@@ -232,6 +248,8 @@ public class FMRadio extends Activity {
    @Override
    public void onStop() {
       mHandler.removeCallbacks(mTicker);
+      ((AudioManager) getSystemService(Context.AUDIO_SERVICE))
+            .unregisterAudioDeviceCallback(mDeviceCallback);
       if (mService != null) {
          try {
             mService.unregisterCallbacks();
