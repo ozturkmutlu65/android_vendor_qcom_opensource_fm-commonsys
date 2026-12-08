@@ -490,6 +490,17 @@ public class FMRadio extends Activity {
       }
    }
 
+   private boolean isBluetoothRoute() {
+      if (mService == null) {
+         return false;
+      }
+      try {
+         return mService.isBluetoothRoute();
+      } catch (RemoteException e) {
+         return false;
+      }
+   }
+
    private boolean isSpeakerOn() {
       if (mService == null) {
          return false;
@@ -719,17 +730,31 @@ public class FMRadio extends Activity {
       }
    }
 
+   /** Wired headset -> speaker -> Bluetooth (only while a Bluetooth output is connected). */
    private void toggleRoute() {
       if (mService == null) {
          return;
       }
       try {
-         final boolean toSpeaker = !mService.isSpeakerEnabled();
-         mService.enableSpeaker(toSpeaker);
-         Toast.makeText(this, toSpeaker ? R.string.fm2_route_speaker_on
-               : R.string.fm2_route_headset_on, Toast.LENGTH_SHORT).show();
+         final boolean speaker = mService.isSpeakerEnabled();
+         final boolean bluetooth = mService.isBluetoothRoute();
+         int toast;
+         if (!speaker && !bluetooth) {
+            mService.enableSpeaker(true);
+            toast = R.string.fm2_route_speaker_on;
+         } else if (speaker && mService.isBluetoothAvailable()) {
+            mService.enableBluetoothRoute(true);
+            toast = R.string.fm2_route_bluetooth_on;
+         } else {
+            if (bluetooth) {
+               mService.enableBluetoothRoute(false);
+            }
+            mService.enableSpeaker(false);
+            toast = R.string.fm2_route_headset_on;
+         }
+         Toast.makeText(this, toast, Toast.LENGTH_SHORT).show();
       } catch (RemoteException e) {
-         Log.e(LOGTAG, "enableSpeaker failed", e);
+         Log.e(LOGTAG, "audio route change failed", e);
       }
       refreshAll();
    }
@@ -1379,10 +1404,13 @@ public class FMRadio extends Activity {
             ? R.drawable.fm2_bg_outline_btn_active : R.drawable.fm2_bg_outline_btn);
 
       /* audio route */
-      final boolean speaker = on && isSpeakerOn();
-      mRouteIcon.setImageResource(speaker ? R.drawable.fm2_ic_speaker : R.drawable.fm2_ic_headphones);
-      mRouteText.setText(speaker ? R.string.fm2_speaker : R.string.fm2_headset);
-      mRouteButton.setBackgroundResource(speaker
+      final boolean bluetooth = on && isBluetoothRoute();
+      final boolean speaker = on && !bluetooth && isSpeakerOn();
+      mRouteIcon.setImageResource(bluetooth ? R.drawable.fm2_ic_bluetooth
+            : speaker ? R.drawable.fm2_ic_speaker : R.drawable.fm2_ic_headphones);
+      mRouteText.setText(bluetooth ? R.string.fm2_bluetooth
+            : speaker ? R.string.fm2_speaker : R.string.fm2_headset);
+      mRouteButton.setBackgroundResource(speaker || bluetooth
             ? R.drawable.fm2_bg_outline_btn_active : R.drawable.fm2_bg_outline_btn);
 
       /* record */

@@ -23,6 +23,7 @@
     <string name="fm2_save">Save</string>
     <string name="fm2_saved">Saved</string>
     <string name="fm2_headset">Headset</string>
+    <string name="fm2_bluetooth">Bluetooth</string>
     <string name="fm2_speaker">Speaker</string>
     <string name="fm2_record">Record</string>
 
@@ -96,6 +97,7 @@
     <string name="fm2_freq_enter_hint">e.g. 89.4</string>
     <string name="fm2_freq_enter_range">Valid range: %1$s – %2$s MHz</string>
     <string name="fm2_freq_enter_go">Tune</string>
+    <string name="fm2_route_bluetooth_on">Playing through Bluetooth</string>
     <string name="fm2_route_speaker_on">Playing through the speaker</string>
     <string name="fm2_route_headset_on">Playing through the headset</string>
 </resources>

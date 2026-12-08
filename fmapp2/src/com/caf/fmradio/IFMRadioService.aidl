@@ -37,6 +37,9 @@ interface IFMRadioService
     boolean isAntennaAvailable();
     boolean isWiredHeadsetAvailable();
     boolean isCallActive();
+    boolean isBluetoothAvailable();
+    boolean isBluetoothRoute();
+    void enableBluetoothRoute(boolean on);
     int getRssi();
     int getIoC();
     int getMpxDcc();

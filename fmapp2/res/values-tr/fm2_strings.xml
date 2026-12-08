@@ -21,6 +21,7 @@
     <string name="fm2_save">Kaydet</string>
     <string name="fm2_saved">Kaydedildi</string>
     <string name="fm2_headset">Kulaklık</string>
+    <string name="fm2_bluetooth">Bluetooth</string>
     <string name="fm2_speaker">Hoparlör</string>
     <string name="fm2_record">Kayıt</string>
 
@@ -88,6 +89,7 @@
     <string name="fm2_freq_enter_hint">örn. 89.4</string>
     <string name="fm2_freq_enter_range">Geçerli aralık: %1$s – %2$s MHz</string>
     <string name="fm2_freq_enter_go">Ayarla</string>
+    <string name="fm2_route_bluetooth_on">Bluetooth üzerinden çalıyor</string>
     <string name="fm2_route_speaker_on">Ses hoparlörden çalıyor</string>
     <string name="fm2_route_headset_on">Ses kulaklıktan çalıyor</string>
 </resources>

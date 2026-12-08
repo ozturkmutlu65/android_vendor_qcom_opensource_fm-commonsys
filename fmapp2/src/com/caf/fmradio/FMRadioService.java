@@ -154,6 +154,8 @@ public class FMRadioService extends Service
    private boolean mFmRecordingOn = false;
    private static boolean mRtPlusSupport = false;
    private boolean mSpeakerPhoneOn = false;
+   /** FM audio goes to a Bluetooth (A2DP) output; the wired headset stays the antenna. */
+   private boolean mBluetoothRoute = false;
    private int mCallStatus = 0;
    private BroadcastReceiver mScreenOnOffReceiver = null;
    final Handler mHandler = new Handler();
@@ -1034,6 +1036,7 @@ public class FMRadioService extends Service
             if(!isAntennaAvailable())
             {
                 mSpeakerPhoneOn = false;
+                mBluetoothRoute = false;
                 if (!isFmOn())
                     return;
                 /* Disable FM and let the UI know */
@@ -1409,7 +1412,12 @@ public class FMRadioService extends Service
            mAudioDevice = AudioDeviceInfo.TYPE_WIRED_HEADPHONES;
        }
        if (mUseAudioSession) {
-           startApplicationLoopBack(mAudioDevice);
+           if (mBluetoothRoute && isBluetoothAvailable()) {
+               startApplicationLoopBack(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP);
+           } else {
+               mBluetoothRoute = false;
+               startApplicationLoopBack(mAudioDevice);
+           }
        } else {
            configureFMDeviceLoopback(true);
        }
@@ -2338,6 +2346,21 @@ public class FMRadioService extends Service
          return(mService.get().isSpeakerEnabled());
       }
 
+      public boolean isBluetoothAvailable()
+      {
+         return(mService.get().isBluetoothAvailable());
+      }
+
+      public boolean isBluetoothRoute()
+      {
+         return(mService.get().isBluetoothRoute());
+      }
+
+      public void enableBluetoothRoute(boolean on)
+      {
+         mService.get().enableBluetoothRoute(on);
+      }
+
       public boolean fmReconfigure()
       {
          return(mService.get().fmReconfigure());
@@ -2883,6 +2906,7 @@ public class FMRadioService extends Service
       if ( mSpeakerPhoneOn) {
           mSpeakerPhoneOn = false;
       }
+      mBluetoothRoute = false;
    }
 
    private boolean fmOffImpl() {
@@ -3008,8 +3032,54 @@ public class FMRadioService extends Service
       return mSpeakerPhoneOn;
    }
 
+   /** True when a Bluetooth audio output is connected and FM can be routed to it. */
+   public boolean isBluetoothAvailable() {
+      if (!mUseAudioSession) {
+         return false;   // the hardware loopback path cannot reach Bluetooth
+      }
+      AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+      if (am == null) {
+         return false;
+      }
+      for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+         if (d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
+            return true;
+         }
+      }
+      return false;
+   }
+
+   public boolean isBluetoothRoute() {
+      return mBluetoothRoute;
+   }
+
+   /**
+    * Plays FM through a connected Bluetooth speaker / headphones. The wired headset is still
+    * needed as the antenna. Off goes back to the wired headset.
+    */
+   public void enableBluetoothRoute(boolean on) {
+      Log.d(LOGTAG, "enableBluetoothRoute: " + on);
+      if (isCallActive()) {
+         return;
+      }
+      if (on && !isBluetoothAvailable()) {
+         Log.d(LOGTAG, "no Bluetooth audio output connected");
+         return;
+      }
+      mBluetoothRoute = on;
+      mSpeakerPhoneOn = false;
+      if (!mUseAudioSession) {
+         return;
+      }
+      enableSlimbus(DISABLE_SLIMBUS_DATA_PORT);
+      startApplicationLoopBack(on ? AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+            : AudioDeviceInfo.TYPE_WIRED_HEADPHONES);
+      enableSlimbus(ENABLE_SLIMBUS_DATA_PORT);
+   }
+
    public void enableSpeaker(boolean speakerOn) {
        Log.d(LOGTAG, "speakerOn: " + speakerOn);
+       mBluetoothRoute = false;
        int mAudioDeviceType;
        String outputDevice;
        if (isCallActive())
