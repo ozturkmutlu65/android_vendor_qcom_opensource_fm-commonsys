@@ -743,8 +743,8 @@ public class FMRadio extends Activity {
             mService.enableSpeaker(true);
             toast = R.string.fm2_route_speaker_on;
          } else if (speaker && mService.isBluetoothAvailable()) {
-            mService.enableBluetoothRoute(true);
-            toast = R.string.fm2_route_bluetooth_on;
+            toast = mService.enableBluetoothRoute(true)
+                  ? R.string.fm2_route_bluetooth_on : R.string.fm2_route_bluetooth_failed;
          } else {
             if (bluetooth) {
                mService.enableBluetoothRoute(false);

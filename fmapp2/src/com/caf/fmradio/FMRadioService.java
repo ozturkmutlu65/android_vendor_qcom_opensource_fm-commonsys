@@ -1411,13 +1411,14 @@ public class FMRadioService extends Service
        } else {
            mAudioDevice = AudioDeviceInfo.TYPE_WIRED_HEADPHONES;
        }
-       if (mUseAudioSession) {
-           if (mBluetoothRoute && isBluetoothAvailable()) {
-               startApplicationLoopBack(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP);
-           } else {
-               mBluetoothRoute = false;
-               startApplicationLoopBack(mAudioDevice);
-           }
+       final boolean toBluetooth = mBluetoothRoute && isBluetoothAvailable();
+       if (!toBluetooth) {
+           mBluetoothRoute = false;
+       }
+       if (toBluetooth) {
+           startApplicationLoopBack(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP);
+       } else if (mUseAudioSession) {
+           startApplicationLoopBack(mAudioDevice);
        } else {
            configureFMDeviceLoopback(true);
        }
@@ -1435,6 +1436,9 @@ public class FMRadioService extends Service
            configureAudioDataPath(false);
        } else {
            configureFMDeviceLoopback(false);
+           if (isRecordSinking()) {
+               exitRecordSinkThread();   // Bluetooth route
+           }
        }
        mPlaybackInProgress = false;
        try {
@@ -1452,6 +1456,9 @@ public class FMRadioService extends Service
            configureAudioDataPath(false);
        } else {
            configureFMDeviceLoopback(false);
+           if (isRecordSinking()) {
+               exitRecordSinkThread();   // Bluetooth route
+           }
        }
    }
 
@@ -2356,9 +2363,9 @@ public class FMRadioService extends Service
          return(mService.get().isBluetoothRoute());
       }
 
-      public void enableBluetoothRoute(boolean on)
+      public boolean enableBluetoothRoute(boolean on)
       {
-         mService.get().enableBluetoothRoute(on);
+         return mService.get().enableBluetoothRoute(on);
       }
 
       public boolean fmReconfigure()
@@ -3034,9 +3041,6 @@ public class FMRadioService extends Service
 
    /** True when a Bluetooth audio output is connected and FM can be routed to it. */
    public boolean isBluetoothAvailable() {
-      if (!mUseAudioSession) {
-         return false;   // the hardware loopback path cannot reach Bluetooth
-      }
       AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
       if (am == null) {
          return false;
@@ -3056,25 +3060,63 @@ public class FMRadioService extends Service
    /**
     * Plays FM through a connected Bluetooth speaker / headphones. The wired headset is still
     * needed as the antenna. Off goes back to the wired headset.
+    *
+    * Bluetooth cannot be reached by the hardware loopback, so the audio is captured from the
+    * radio tuner and played by the app (the "record sink"). That needs the audio HAL to offer
+    * the FM tuner as a capture source; if it does not, this falls back to the headset and
+    * returns false.
     */
-   public void enableBluetoothRoute(boolean on) {
-      Log.d(LOGTAG, "enableBluetoothRoute: " + on);
+   public boolean enableBluetoothRoute(boolean on) {
+      Log.d(LOGTAG, "enableBluetoothRoute: " + on + " useAudioSession=" + mUseAudioSession);
       if (isCallActive()) {
-         return;
+         return false;
       }
       if (on && !isBluetoothAvailable()) {
          Log.d(LOGTAG, "no Bluetooth audio output connected");
-         return;
+         return false;
       }
-      mBluetoothRoute = on;
-      mSpeakerPhoneOn = false;
-      if (!mUseAudioSession) {
-         return;
+      try {
+         mSpeakerPhoneOn = false;
+         if (on) {
+            if (!mUseAudioSession) {
+               configureFMDeviceLoopback(false);   // switch the hardware loopback off
+            }
+            mBluetoothRoute = true;
+            enableSlimbus(DISABLE_SLIMBUS_DATA_PORT);
+            startApplicationLoopBack(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP);
+            enableSlimbus(ENABLE_SLIMBUS_DATA_PORT);
+            if (!isRecordSinking()) {
+               throw new IllegalStateException("record sink did not start");
+            }
+         } else {
+            mBluetoothRoute = false;
+            mAudioDevice = AudioDeviceInfo.TYPE_WIRED_HEADPHONES;
+            if (mUseAudioSession) {
+               enableSlimbus(DISABLE_SLIMBUS_DATA_PORT);
+               startApplicationLoopBack(AudioDeviceInfo.TYPE_WIRED_HEADPHONES);
+               enableSlimbus(ENABLE_SLIMBUS_DATA_PORT);
+            } else {
+               exitRecordSinkThread();
+               configureFMDeviceLoopback(true);
+            }
+         }
+         return true;
+      } catch (RuntimeException e) {
+         Log.e(LOGTAG, "enableBluetoothRoute failed, back to the headset", e);
+         mBluetoothRoute = false;
+         mAudioDevice = AudioDeviceInfo.TYPE_WIRED_HEADPHONES;
+         try {
+            exitRecordSinkThread();
+            if (mUseAudioSession) {
+               startApplicationLoopBack(AudioDeviceInfo.TYPE_WIRED_HEADPHONES);
+            } else {
+               configureFMDeviceLoopback(true);
+            }
+         } catch (RuntimeException e2) {
+            Log.e(LOGTAG, "could not restore the headset route", e2);
+         }
+         return false;
       }
-      enableSlimbus(DISABLE_SLIMBUS_DATA_PORT);
-      startApplicationLoopBack(on ? AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
-            : AudioDeviceInfo.TYPE_WIRED_HEADPHONES);
-      enableSlimbus(ENABLE_SLIMBUS_DATA_PORT);
    }
 
    public void enableSpeaker(boolean speakerOn) {
