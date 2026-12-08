@@ -156,6 +156,99 @@ public class FMRadioService extends Service
    private boolean mSpeakerPhoneOn = false;
    /** FM audio goes to a Bluetooth (A2DP) output; the wired headset stays the antenna. */
    private boolean mBluetoothRoute = false;
+   /*
+    * The system output picker (media card "connect device") changes the media route for apps,
+    * but FM audio does not go through an app stream, so it has to be followed by hand. The
+    * picker sets the preferred device of the media strategy; the effective media output is
+    * watched here and mapped onto the FM routes. Changes that come with a device being
+    * connected or disconnected are ignored (those are handled by their own callbacks).
+    */
+   private int mMediaOutType = -1;
+   private String mOutputsSig = "";
+   private static final long ROUTE_POLL_MS = 1500;
+   private final Runnable mRoutePoll = new Runnable() {
+      @Override
+      public void run() {
+         mHandler.removeCallbacks(this);
+         if (!isFmOn()) {
+            mMediaOutType = -1;
+            return;
+         }
+         try {
+            pollMediaOutput();
+         } catch (RuntimeException e) {
+            Log.w(LOGTAG, "media output poll failed", e);
+         }
+         mHandler.postDelayed(this, ROUTE_POLL_MS);
+      }
+   };
+
+   private void startRoutePoll() {
+      mMediaOutType = -1;
+      mOutputsSig = "";
+      mHandler.removeCallbacks(mRoutePoll);
+      mHandler.postDelayed(mRoutePoll, ROUTE_POLL_MS);
+   }
+
+   private void pollMediaOutput() {
+      AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+      if (am == null) {
+         return;
+      }
+      StringBuilder sig = new StringBuilder();
+      for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+         sig.append(d.getId()).append(',');
+      }
+      List<AudioDeviceInfo> effective = am.getAudioDevicesForAttributes(
+            new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build());
+      final int type = effective.isEmpty() ? -1 : effective.get(0).getType();
+      final boolean sameDevices = sig.toString().equals(mOutputsSig);
+      final int previous = mMediaOutType;
+      mOutputsSig = sig.toString();
+      mMediaOutType = type;
+      if (previous == -1 || !sameDevices || type == previous) {
+         return;   // first sample, a device came or went, or nothing changed
+      }
+      Log.d(LOGTAG, "media output changed from the system: " + previous + " -> " + type);
+      followSystemRoute(type);
+   }
+
+   private void followSystemRoute(int type) {
+      if (isCallActive()) {
+         return;
+      }
+      if (type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
+         if (!mBluetoothRoute) {
+            enableBluetoothRoute(true);
+         }
+      } else if (type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+         if (mBluetoothRoute) {
+            enableBluetoothRoute(false);
+         }
+         if (!mSpeakerPhoneOn) {
+            enableSpeaker(true);
+         }
+      } else if (type == AudioDeviceInfo.TYPE_WIRED_HEADSET
+            || type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES) {
+         if (mBluetoothRoute) {
+            enableBluetoothRoute(false);
+         }
+         if (mSpeakerPhoneOn) {
+            enableSpeaker(false);
+         }
+      } else {
+         return;
+      }
+      /* let an open UI redraw its route button (onMute carries the unchanged mute state) */
+      try {
+         if (mServiceInUse && mCallbacks != null) {
+            mCallbacks.onMute(isMuted());
+         }
+      } catch (RemoteException e) {
+         Log.w(LOGTAG, "route change notification failed", e);
+      }
+   }
+
    /** Moves FM to the phone speaker when the Bluetooth output goes away (switched off, out of range). */
    private final android.media.AudioDeviceCallback mBluetoothCallback =
          new android.media.AudioDeviceCallback() {
@@ -1461,6 +1554,7 @@ public class FMRadioService extends Service
        } else {
            configureFMDeviceLoopback(true);
        }
+       startRoutePoll();
        try {
            if ((mServiceInUse) && (mCallbacks != null))
                mCallbacks.onFmAudioPathStarted();
@@ -1471,6 +1565,7 @@ public class FMRadioService extends Service
 
    private void stopFM() {
        Log.d(LOGTAG, "In stopFM");
+       mHandler.removeCallbacks(mRoutePoll);
        if (mUseAudioSession) {
            configureAudioDataPath(false);
        } else {
