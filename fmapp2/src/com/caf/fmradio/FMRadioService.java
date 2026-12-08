@@ -172,6 +172,8 @@ public class FMRadioService extends Service
          mHandler.removeCallbacks(this);
          if (!isFmOn()) {
             mMediaOutType = -1;
+            ((AudioManager) getSystemService(Context.AUDIO_SERVICE))
+                  .unregisterAudioDeviceCallback(mBluetoothCallback);
             return;
          }
          try {
@@ -186,6 +188,8 @@ public class FMRadioService extends Service
    private void startRoutePoll() {
       mMediaOutType = -1;
       mOutputsSig = "";
+      ((AudioManager) getSystemService(Context.AUDIO_SERVICE))
+            .registerAudioDeviceCallback(mBluetoothCallback, mHandler);
       mHandler.removeCallbacks(mRoutePoll);
       mHandler.postDelayed(mRoutePoll, ROUTE_POLL_MS);
    }
@@ -239,7 +243,11 @@ public class FMRadioService extends Service
       } else {
          return;
       }
-      /* let an open UI redraw its route button (onMute carries the unchanged mute state) */
+      notifyRouteChanged();
+   }
+
+   /** Lets an open UI redraw its route button (onMute carries the unchanged mute state). */
+   private void notifyRouteChanged() {
       try {
          if (mServiceInUse && mCallbacks != null) {
             mCallbacks.onMute(isMuted());
@@ -265,11 +273,39 @@ public class FMRadioService extends Service
                      if (mBluetoothRoute && !isBluetoothAvailable()) {
                         enableBluetoothRoute(false);   // leave the Bluetooth path first
                         enableSpeaker(true);           // then play from the phone speaker
+                        notifyRouteChanged();
                      }
                   }
                });
                return;
             }
+         }
+      }
+
+      /* A Bluetooth output appeared (headset switched on, or picked in the system output
+       * picker): move FM to it, like other media apps follow the system. */
+      @Override
+      public void onAudioDevicesAdded(AudioDeviceInfo[] added) {
+         if (!isFmOn()) {
+            return;
+         }
+         for (AudioDeviceInfo d : added) {
+            if (d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
+               Log.d(LOGTAG, "Bluetooth output added while FM is on");
+               mHandler.removeCallbacks(mAutoBluetooth);
+               mHandler.postDelayed(mAutoBluetooth, 800);   // let the output settle first
+               return;
+            }
+         }
+      }
+   };
+
+   private final Runnable mAutoBluetooth = new Runnable() {
+      @Override
+      public void run() {
+         if (isFmOn() && !mBluetoothRoute && !isCallActive() && isBluetoothAvailable()) {
+            enableBluetoothRoute(true);   // falls back to the headset if that does not work
+            notifyRouteChanged();
          }
       }
    };
@@ -1566,6 +1602,9 @@ public class FMRadioService extends Service
    private void stopFM() {
        Log.d(LOGTAG, "In stopFM");
        mHandler.removeCallbacks(mRoutePoll);
+       mHandler.removeCallbacks(mAutoBluetooth);
+       ((AudioManager) getSystemService(Context.AUDIO_SERVICE))
+             .unregisterAudioDeviceCallback(mBluetoothCallback);
        if (mUseAudioSession) {
            configureAudioDataPath(false);
        } else {
@@ -3216,8 +3255,6 @@ public class FMRadioService extends Service
                configureFMDeviceLoopback(false);   // switch the hardware loopback off
             }
             mBluetoothRoute = true;
-            ((AudioManager) getSystemService(Context.AUDIO_SERVICE))
-                  .registerAudioDeviceCallback(mBluetoothCallback, mHandler);
             enableSlimbus(DISABLE_SLIMBUS_DATA_PORT);
             startApplicationLoopBack(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP);
             enableSlimbus(ENABLE_SLIMBUS_DATA_PORT);
@@ -3226,8 +3263,6 @@ public class FMRadioService extends Service
             }
          } else {
             mBluetoothRoute = false;
-            ((AudioManager) getSystemService(Context.AUDIO_SERVICE))
-                  .unregisterAudioDeviceCallback(mBluetoothCallback);
             mAudioDevice = AudioDeviceInfo.TYPE_WIRED_HEADPHONES;
             if (mUseAudioSession) {
                enableSlimbus(DISABLE_SLIMBUS_DATA_PORT);
