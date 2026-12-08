@@ -1272,6 +1272,16 @@ public class FMRadioService extends Service
             KeyEvent event = (KeyEvent) intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
             Log.d(LOGTAG, "SessionCallback.onMediaButton()...  event = " +event);
             int key_action = event.getAction();
+            /* Next / previous keys of Bluetooth and wired headsets: change station. These used
+             * to fall through to "return false", so the callbacks below never ran. */
+            if (event.getKeyCode() == KeyEvent.KEYCODE_MEDIA_NEXT
+                    || event.getKeyCode() == KeyEvent.KEYCODE_MEDIA_PREVIOUS) {
+                if (key_action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                    Log.d(LOGTAG, "SessionCallback: MEDIA_NEXT/PREVIOUS -> seek");
+                    seekFromSession(event.getKeyCode() == KeyEvent.KEYCODE_MEDIA_NEXT);
+                }
+                return true;
+            }
             if ((event != null) && ((event.getKeyCode() == KeyEvent.KEYCODE_HEADSETHOOK)
                                     || (event.getKeyCode() == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))) {
                 if (key_action == KeyEvent.ACTION_DOWN) {
