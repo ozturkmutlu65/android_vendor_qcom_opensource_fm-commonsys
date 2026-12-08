@@ -321,7 +321,12 @@ public class FMRadioService extends Service
 
       mSession = new MediaSession(getApplicationContext(), this.getClass().getName());
       mSession.setCallback(mSessionCallback);
-      mSession.setFlags(MediaSession.FLAG_EXCLUSIVE_GLOBAL_PRIORITY);
+      /*
+       * Deliberately no FLAG_EXCLUSIVE_GLOBAL_PRIORITY: a global-priority session is not part of
+       * the normal session list, so the Bluetooth stack (AVRCP) never sees it as a player and
+       * sends the headset's next/previous keys to another app or nowhere. As an ordinary
+       * session it becomes the media button session while FM plays.
+       */
 
       // Register for pause commands from other apps to stop FM
       registerMusicServiceCommandReceiver();
