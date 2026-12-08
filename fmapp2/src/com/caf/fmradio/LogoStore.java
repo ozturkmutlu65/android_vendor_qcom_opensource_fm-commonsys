@@ -129,7 +129,7 @@ final class LogoStore {
 
     /* ------------------------------------------------------------------ */
 
-    private static final String FREQ_PREFIX = "fq_";
+    private static final String FREQ_PREFIX = "fq2_";
     private static final long FREQ_TTL_MS = 14L * 24 * 60 * 60 * 1000;
     /** A name must stay on screen this long before it is worth a network lookup. */
     private static final long STABLE_MS = 3000;

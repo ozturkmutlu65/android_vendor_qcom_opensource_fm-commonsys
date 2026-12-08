@@ -134,6 +134,14 @@ public class FMRadio extends Activity {
    private boolean mRecording = false;
    private boolean mMuted = false;
    private boolean mStereo = false;
+   /* RDS text left over from the previous station right after a frequency change */
+   private int mPsFreq = 0;
+   private String mPsSeen = "";
+   private String mStalePs = "";
+   private String mStaleRt = "";
+   private String mRtSeen = "";
+   private long mFreqChangedAt = 0;
+   private static final long STALE_RDS_MS = 5000;
    private boolean mAntenna = true;
    /** Frequency requested by a launcher shortcut, applied once the service is bound. */
    private int mPendingTuneKHz = -1;
@@ -1277,6 +1285,35 @@ public class FMRadio extends Activity {
       final PresetStation fav = favouriteAt(freq);
       String ps = on ? currentProgramService() : "";
       String rt = on ? currentRadioText() : "";
+      /*
+       * Right after a frequency change the chip / library can still hand out the previous
+       * station's RDS text. Text identical to what the old frequency showed is not trusted
+       * for a few seconds; anything different must be new.
+       */
+      final long nowMs = SystemClock.elapsedRealtime();
+      if (freq != mPsFreq) {
+         mStalePs = mPsSeen;
+         mStaleRt = mRtSeen;
+         mPsFreq = freq;
+         mFreqChangedAt = nowMs;
+      }
+      final long staleLeft = STALE_RDS_MS - (nowMs - mFreqChangedAt);
+      if (staleLeft > 0 && !ps.isEmpty() && ps.equals(mStalePs)) {
+         ps = "";
+         rt = "";
+         mHandler.removeCallbacks(mRefresh);
+         mHandler.postDelayed(mRefresh, staleLeft + 50);
+      } else {
+         if (staleLeft > 0 && !rt.isEmpty() && rt.equals(mStaleRt)) {
+            rt = "";
+         }
+         if (!ps.isEmpty()) {
+            mPsSeen = ps;
+         }
+         if (!rt.isEmpty()) {
+            mRtSeen = rt;
+         }
+      }
       final boolean rdsLive = !ps.isEmpty();   // real RDS data, not the saved favourite name
       final String livePs = ps;
       /* A favourite saved before the station name arrived gets it from RDS now. */
