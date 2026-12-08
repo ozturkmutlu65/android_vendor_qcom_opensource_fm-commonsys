@@ -1241,16 +1241,18 @@ public class FMRadio extends Activity {
 
    /**
     * Estimated reception level 1..3. The FM library cannot report a real signal strength, so
-    * this is derived from what the chip does deliver: a stereo pilot and live RDS data both
-    * need a clean signal. When the user forced mono in Settings the stereo flag says nothing.
+    * this is derived from what the chip does deliver: live RDS station name, and then either
+    * a stereo pilot or decoded radio text (both need a clean signal; the chip's stereo event
+    * is not always delivered, so radio text counts as well). When the user forced mono in
+    * Settings the stereo flag says nothing.
     */
-   private int signalLevel(boolean rdsLive) {
+   private int signalLevel(boolean rdsLive, boolean rtLive) {
       boolean stereoAllowed = FmSharedPreferences.getAudioOutputMode();
       int level = 1;
       if (rdsLive) {
          level++;
       }
-      if (stereoAllowed && mStereo) {
+      if ((stereoAllowed && mStereo) || rtLive) {
          level++;
       }
       return Math.min(level, 3);
@@ -1312,7 +1314,7 @@ public class FMRadio extends Activity {
          status = getString(R.string.fm2_status_muted);
       } else {
          status = getString(R.string.fm2_status_playing);
-         signalBars = signalLevel(rdsLive);
+         signalBars = signalLevel(rdsLive, !rt.isEmpty());
       }
       mStatus.setText(status);
       if (signalBars > 0) {

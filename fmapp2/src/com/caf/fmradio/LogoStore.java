@@ -82,6 +82,12 @@ final class LogoStore {
         return k.length() > 40 ? k.substring(0, 40) : k;
     }
 
+    /** Turkish letters reduced to plain ones, so "Slow Türk" matches "Slow Turk". */
+    private static String fold(String key) {
+        return key.replace('ç', 'c').replace('ğ', 'g').replace('ı', 'i')
+                .replace('ö', 'o').replace('ş', 's').replace('ü', 'u');
+    }
+
     private static File fileFor(Context ctx, String key) {
         File dir = new File(ctx.getApplicationContext().getCacheDir(), "logos");
         if (!dir.exists()) {
@@ -313,9 +319,22 @@ final class LogoStore {
 
     private static boolean lookup(Context ctx, String name, String key) throws Exception {
         String country = Locale.getDefault().getCountry();
-        String best = findFavicon(name, key, country);
-        if (best == null && !country.isEmpty()) {
-            best = findFavicon(name, key, "");   // not found locally, try worldwide
+        // The search is a plain substring match on the station name, so also try the name
+        // without Turkish accents and without spaces ("SlowTürk", "Slow Turk").
+        java.util.LinkedHashSet<String> queries = new java.util.LinkedHashSet<String>();
+        queries.add(name);
+        String plain = fold(name.toLowerCase(Locale.ROOT));
+        queries.add(plain);
+        queries.add(plain.replace(" ", ""));
+        String best = null;
+        for (String q : queries) {
+            best = findFavicon(q, key, country);
+            if (best == null && !country.isEmpty()) {
+                best = findFavicon(q, key, "");   // not found locally, try worldwide
+            }
+            if (best != null) {
+                break;
+            }
         }
         if (best == null) {
             Log.i(TAG, "no matching station with a logo for '" + name + "'");
@@ -344,7 +363,9 @@ final class LogoStore {
         return true;
     }
 
-    private static String findFavicon(String name, String key, String country) throws Exception {
+    private static String findFavicon(String name, String rawKey, String country)
+            throws Exception {
+        final String key = fold(rawKey);
         String query = "/json/stations/search?name=" + URLEncoder.encode(name, "UTF-8")
                 + (country.isEmpty() ? "" : "&countrycode=" + country)
                 + "&hidebroken=true&order=votes&reverse=true&limit=15";
@@ -374,7 +395,7 @@ final class LogoStore {
             if (favicon.isEmpty()) {
                 continue;
             }
-            String candidate = keyOf(o.optString("name", ""));
+            String candidate = fold(keyOf(o.optString("name", "")));
             int score = 0;
             if (candidate.equals(key)) {
                 score = 3;
