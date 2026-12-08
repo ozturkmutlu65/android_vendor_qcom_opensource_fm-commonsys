@@ -156,7 +156,7 @@ public class FMRadioService extends Service
    private boolean mSpeakerPhoneOn = false;
    /** FM audio goes to a Bluetooth (A2DP) output; the wired headset stays the antenna. */
    private boolean mBluetoothRoute = false;
-   /** Leaves the Bluetooth route when the Bluetooth output goes away (switched off, out of range). */
+   /** Moves FM to the phone speaker when the Bluetooth output goes away (switched off, out of range). */
    private final android.media.AudioDeviceCallback mBluetoothCallback =
          new android.media.AudioDeviceCallback() {
       @Override
@@ -166,11 +166,12 @@ public class FMRadioService extends Service
          }
          for (AudioDeviceInfo d : removed) {
             if (d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
-               Log.d(LOGTAG, "Bluetooth output removed, back to the headset");
+               Log.d(LOGTAG, "Bluetooth output removed, switching to the phone speaker");
                mHandler.post(new Runnable() {
                   public void run() {
                      if (mBluetoothRoute && !isBluetoothAvailable()) {
-                        enableBluetoothRoute(false);
+                        enableBluetoothRoute(false);   // leave the Bluetooth path first
+                        enableSpeaker(true);           // then play from the phone speaker
                      }
                   }
                });
